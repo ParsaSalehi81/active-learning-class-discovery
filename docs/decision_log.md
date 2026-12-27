@@ -45,7 +45,9 @@ Cache schema 1 separates the scientific specification from execution provenance 
 
 ## Phase 6 scope and prior exposure
 
-The Phase 5 classifier diagnostic already examined the cat/81 initialization. It was separate from comparative strategy runs and does not count toward pilot coverage. Pilot timing is pending. D029 and D031 specify future work. Phase 6 implements the paired starts, random streams, oracle, pool transitions and discovery accounting. Acquisition rules, including application of the tie-breaking stream, and run reporting remain deferred.
+The Phase 5 classifier diagnostic already examined the cat/81 initialization. It was separate from comparative strategy runs and does not count toward pilot coverage. Phase 6 implements paired starts, random streams, the five acquisition rules, the oracle, pool transitions and discovery accounting. Pilot timing and run reporting (D031) remain pending.
+
+The [acquisition implementation](experimental_protocol.md#acquisition-rules) applies D027 with a seeded permutation and stable sort for uncertainty, and uniform draws among exact distance maxima for k-center. For D029, direct float64 differences in bounded blocks avoid cancellation for nearby points. Retaining a pending proposal until both state index vectors match protects the committed geometry and allows deterministic retries after annotation failure.
 
 ## Unresolved decisions
 
