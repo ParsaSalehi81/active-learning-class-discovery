@@ -31,4 +31,4 @@ Complete the tier selected from pilot timing, verify the scientific safeguards a
 
 ## Current status
 
-Phase 4 begins with CIFAR-10 loading and offline dataset tests. Real-data validation, feature extraction and pilot timing are pending. The [decision log](decision_log.md) lists open choices.
+Phase 4 includes CIFAR-10 ingestion, frozen ResNet-18 extraction and persistent cache validation with offline tests. Real-data validation, pretrained extraction in Colab and pilot timing are pending. The [decision log](decision_log.md) lists open choices.

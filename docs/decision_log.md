@@ -21,6 +21,12 @@ These decisions govern the expanded study. The [project brief](project_brief.md)
 | D015 | Extract in float32. Start with batches of 128 and two workers in Colab, both configurable. Use `shuffle=False`, `drop_last=False` and CUDA-aware pinned memory. | Approved | Preserve order and coverage while allowing throughput and memory use to adapt to hardware. |
 | D016 | Cache L2-normalized embeddings, labels and original sample indices as NumPy arrays with JSON metadata | Approved | Reuse features across runs and audit row alignment and extraction settings. |
 
+## Implementation of D015 and D016
+
+The [feature configuration](../configs/features.yaml) and [CLI](../README.md#frozen-feature-extraction) implement the approved representation. Extraction checks source labels by partition index and verifies unit L2 norms with absolute tolerance 1e-5 and zero relative tolerance to allow float32 rounding.
+
+Cache schema 1 separates the scientific specification from execution provenance so validated arrays can move between machines. Each NumPy file has a SHA-256 digest. The writer validates a complete staged cache before replacing an earlier copy. Archive builds accept an explicit source SHA because Colab may lack Git history. These are redevelopment implementation details. Real pretrained extraction and pilot timing remain pending.
+
 ## Unresolved decisions
 
 Record each resolution and rationale before using it. Update the protocol where relevant.

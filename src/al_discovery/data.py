@@ -13,6 +13,7 @@ from torchvision.datasets import CIFAR10
 from torchvision.transforms.functional import pil_to_tensor
 
 Split = Literal["train", "test"]
+PARTITION_SIZES: dict[Split, int] = {"train": 50_000, "test": 10_000}
 ImageTransform = Callable[[Image.Image], torch.Tensor]
 Sample = tuple[Image.Image | torch.Tensor, int, int]
 
@@ -128,7 +129,7 @@ def validate_cifar10(dataset: IndexedCIFAR10, split: Split) -> None:
         raise TypeError("Expected a complete IndexedCIFAR10 partition")
     if dataset.dataset.train != training:
         raise ValueError(f"Expected the {split} partition")
-    expected_size = 50_000 if training else 10_000
+    expected_size = PARTITION_SIZES[split]
     if len(dataset) != expected_size:
         raise ValueError(
             f"Expected {expected_size} samples, got {len(dataset)}"
