@@ -4,7 +4,9 @@ This document defines the approved redevelopment. See the [project brief](projec
 
 ## Data and initialization
 
-Use the [standard CIFAR-10 partitions](references.md) of 50,000 training and 10,000 held-out test images. For each missing class $m$ and seed, construct a single starting split shared by all five strategies.
+Use the [standard CIFAR-10 partitions](references.md) of 50,000 training and 10,000 held-out test images. Validate that each original class ID (0–9) has 5,000 training and 1,000 test examples. Identify each image by partition and original zero-based row index. Labels used for ingestion and validation must stay out of acquisition inputs unless revealed.
+
+For each missing class $m$ and seed, construct a single starting split shared by all five strategies.
 
 | Training subset | Construction | Count |
 | --- | --- | ---: |
@@ -17,7 +19,13 @@ Only split construction may use class membership to create this starting partiti
 
 ## Representation and classifier
 
-Freeze an ImageNet-pretrained ResNet-18 in evaluation mode. Extract the 512-dimensional vector $h(x)$ immediately before the final classification layer and use $z(x)=h(x)/\lVert h(x)\rVert_2$ for fitting and distance calculations.
+Freeze ResNet-18 in evaluation mode with torchvision `ResNet18_Weights.IMAGENET1K_V1`. Apply the weights’ official inference transforms to both partitions without random augmentation. Resize the shorter edge to 256 pixels with bilinear interpolation, center crop to 224 × 224, scale pixels to [0, 1] and normalize RGB channels with ImageNet means (0.485, 0.456, 0.406) and standard deviations (0.229, 0.224, 0.225).
+
+Use float32 for extraction. Start with 128 images per batch and two loader workers in Colab. Keep both settings configurable and record their effective values. Use `shuffle=False`, `drop_last=False` and pinned memory when using CUDA.
+
+Extract the 512-dimensional vector $h(x)$ immediately before the final classification layer and use $z(x)=h(x)/\lVert h(x)\rVert_2$ for fitting and distance calculations.
+
+Cache each partition separately as row-aligned NumPy arrays of L2-normalized embeddings, labels and original indices. Record the partition, weights, transforms, extraction settings and environment in JSON metadata. Keep cached hidden labels isolated from acquisition.
 
 Fit multinomial logistic regression on all currently labeled embeddings. For observed labels $C$ and logits $a_c=w_c^\top z(x)+b_c$, define
 

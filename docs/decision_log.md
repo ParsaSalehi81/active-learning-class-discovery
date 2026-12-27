@@ -15,12 +15,16 @@ These decisions govern the expanded study. The [project brief](project_brief.md)
 | D009 | Paired experimental comparisons | Approved | Sharing initial splits within each class and seed pair reduces variation from initialization. |
 | D010 | Google Colab execution environment | Approved | A shared notebook workflow supports accessible execution and pilot timing. |
 | D011 | Pilot-based execution tier selection | Approved | Runtime determines feasible coverage before strategy outcomes can bias the choice. |
+| D012 | Use torchvision `ResNet18_Weights.IMAGENET1K_V1` explicitly | Approved | Naming the checkpoint keeps the representation fixed if library defaults change. |
+| D013 | Use the official weight inference transforms (bilinear resize to 256, center crop to 224, pixel scaling and ImageNet channel normalization) | Approved | Match the input distribution expected by the pretrained network. |
+| D014 | Apply deterministic preprocessing without random augmentation to both partitions | Approved | Each image must have a consistent representation across strategies and rounds. |
+| D015 | Extract in float32. Start with batches of 128 and two workers in Colab, both configurable. Use `shuffle=False`, `drop_last=False` and CUDA-aware pinned memory. | Approved | Preserve order and coverage while allowing throughput and memory use to adapt to hardware. |
+| D016 | Cache L2-normalized embeddings, labels and original sample indices as NumPy arrays with JSON metadata | Approved | Reuse features across runs and audit row alignment and extraction settings. |
 
 ## Unresolved decisions
 
 Record each resolution and rationale before using it. Update the protocol where relevant.
 
-- **Features** — exact pretrained weights, image resizing, interpolation, input preprocessing and normalization details.
 - **Classifier** — solver, convergence tolerance, iteration limit, regularization type and strength.
 - **Sampling** — seed values, random stream handling, tie-breaking and within-batch ordering for equal priorities.
 - **Execution** — dependency versions, Colab hardware, timing boundaries, feasibility thresholds, pilot and reduced-tier class identities, and final tier.
