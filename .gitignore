@@ -221,3 +221,14 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Local datasets, feature caches, checkpoints and experiment outputs
+/data/
+/embeddings/
+/checkpoints/
+/results/local/
+
+# Local environment secrets and macOS metadata
+.env.*
+!.env.example
+.DS_Store
