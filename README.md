@@ -1,6 +1,6 @@
 # Active Learning for Missing-Class Discovery
 
-**Under development · Phase 4 · Frozen features and caching**
+**Under development · Phase 5 · Baseline classifier**
 
 How many images must we label before a classifier sees its first example of a missing class? This study will compare five acquisition strategies on CIFAR-10 using pretrained ResNet-18 representations. It will also measure how classification accuracy changes as the annotation budget grows.
 
@@ -20,7 +20,7 @@ The target is 150 runs across ten missing classes and three paired seeds. Pilot 
 
 ## Background and status
 
-This is an expanded redevelopment of a 2023 university course project. The original implementation files were lost. The [project brief](docs/project_brief.md) separates confirmed course requirements from the new design. The [data module](src/al_discovery/data.py), [feature extractor](src/al_discovery/features.py) and [cache](src/al_discovery/cache.py) have offline tests. Real CIFAR-10 validation, pretrained extraction in Colab and experiments are pending.
+This is an expanded redevelopment of a 2023 university course project. The original implementation files were lost. The [project brief](docs/project_brief.md) separates confirmed course requirements from the new design. The [data module](src/al_discovery/data.py), [feature extractor](src/al_discovery/features.py) and [cache](src/al_discovery/cache.py) have offline tests. The Phase 4 Colab run generated and verified caches for 50,000 training and 10,000 test images. The [classifier](src/al_discovery/classifier.py) has been tested on synthetic embeddings only. Acquisition, pilot timing and comparative experiments remain pending.
 
 ## Local development
 
@@ -62,6 +62,26 @@ The default directory is `embeddings/resnet18/`. Each of `train` and `test` has 
 `al_discovery.cache.load_cache(path)` validates both partitions and returns read-only memory maps and the JSON record. `metadata.json` contains the scientific specification, provenance, array shapes, dtypes and SHA-256 file digests. Compatibility requires the same schema, dataset, partitions, model, checkpoint, preprocessing, precision, feature layer, dimensions and normalization. Paths, worker and batch counts, hardware, software versions and commit identity do not determine compatibility. Validation checks class counts, indices, finite values and unit norms (absolute tolerance 1e-5, relative tolerance zero). File hashes detect accidental changes. They cannot establish source authenticity if someone also rewrites the manifest.
 
 Use one writer per cache. A rebuild needs space for the old and new copies. The writer validates a sibling staging directory before replacement and rolls back a failed rename. If the process is killed between renames, look for the old cache in `.<cache-name>-*/previous` beside the destination and validate it before recovery. Keep unrelated files outside the cache directory.
+
+## Baseline classifier
+
+Load the [approved settings](configs/classifier.yaml) from the repository root. Supply only labeled training rows and their revealed original IDs to each fit. Prediction takes embeddings alone.
+
+```python
+from al_discovery.classifier import (
+    fit_classifier, load_classifier_config, predict_labels, predict_probabilities,
+)
+
+config = load_classifier_config()
+classifier = fit_classifier(labeled_features, revealed_labels, config)
+probabilities = predict_probabilities(classifier, query_features)
+class_ids = classifier.classes_
+predictions = predict_labels(classifier, query_features)
+```
+
+For N query rows, column j of the N × K matrix represents `class_ids[j]`. The initial nine IDs may have a gap. After a batch reveals even one example of the missing class, call `fit_classifier` on all expanded labeled rows to obtain ten columns. Representation alone does not guarantee correct predictions.
+
+The native scikit-learn estimator uses L-BFGS and fixed L2 regularization (`C=1.0`). Each fit starts from scratch. A convergence warning raises `RuntimeError`. See the [protocol](docs/experimental_protocol.md#representation-and-classifier) for validation tolerances and fitting details.
 
 ## Planned repository layout
 
