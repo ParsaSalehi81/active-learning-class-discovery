@@ -14,7 +14,7 @@ These decisions govern the expanded study. The [project brief](project_brief.md)
 | D008 | 100 additional annotations | Approved | A common stopping point supports discovery and post-discovery comparisons at equal cost. |
 | D009 | Paired experimental comparisons | Approved | Sharing initial splits within each class and seed pair reduces variation from initialization. |
 | D010 | Google Colab execution environment | Approved | A shared notebook workflow supports accessible execution and pilot timing. |
-| D011 | Pilot-based execution tier selection | Approved | Runtime determines feasible coverage before strategy outcomes can bias the choice. |
+| D011 | Pilot-based execution tier selection | Superseded by D033 | Runtime determines feasible coverage before strategy outcomes can bias the choice. |
 | D012 | Use torchvision `ResNet18_Weights.IMAGENET1K_V1` explicitly | Approved | Naming the checkpoint keeps the representation fixed if library defaults change. |
 | D013 | Use the official weight inference transforms (bilinear resize to 256, center crop to 224, pixel scaling and ImageNet channel normalization) | Approved | Match the input distribution expected by the pretrained network. |
 | D014 | Apply deterministic preprocessing without random augmentation to both partitions | Approved | Each image must have a consistent representation across strategies and rounds. |
@@ -26,8 +26,8 @@ These decisions govern the expanded study. The [project brief](project_brief.md)
 | D020 | Use `fit_intercept=True`, `class_weight=None` and no further feature scaling. | Approved | Allow class offsets, give each labeled example equal weight and preserve the normalized representation. |
 | D021 | Fit from scratch after each batch with `warm_start=False` and original CIFAR-10 IDs. | Approved | Avoid carrying optimizer state across rounds and preserve label meaning when a new class appears. |
 | D022 | Treat `ConvergenceWarning` as a fitting failure during development and validation. | Approved | Surface incomplete optimization before downstream use and prevent silent changes to solver settings. |
-| D023 | Use target seeds `[81, 42, 123]`. | Approved | Fix the three repetitions before comparing strategies and retain the Phase 5 seed. |
-| D024 | Use extended seeds `[81, 42, 123, 2023, 2026]`. | Approved | Expand coverage while retaining all target pairs. |
+| D023 | Use target seeds `[81, 42, 123]`. | Superseded by D033 | Fix the three repetitions before comparing strategies and retain the Phase 5 seed. |
+| D024 | Use extended seeds `[81, 42, 123, 2023, 2026]`. | Superseded by D033 | Expand coverage while retaining all target pairs. |
 | D025 | Give every strategy identical initial labeled and unlabeled indices within each missing-class and seed pair. | Approved | Control for starting examples and preserve the Phase 5 split procedure. |
 | D026 | Use separate deterministic NumPy PCG64 streams for initialization, random acquisition and tie-breaking. | Approved | Keep the starting split reproducible and isolate draws from changes in strategy order or draw counts. |
 | D027 | Randomize the order of exactly equal priorities with the seeded tie-breaking stream. | Approved | Avoid systematic preference for low row IDs without affecting random acquisition. |
@@ -36,6 +36,16 @@ These decisions govern the expanded study. The [project brief](project_brief.md)
 | D030 | Store nullable first-hit outcomes, discovery and censoring indicators, completed-batch cost and capped cost. | Approved | Charge every label in the revealing batch and distinguish late hits, unfinished histories and right-censored misses. |
 | D031 | Use structured JSON run records and CSV summary tables. | Approved | Preserve ordered, nested run details and support tabular comparisons. |
 | D032 | Use cat (original ID 3) and seed 81 for the computational pilot. | Approved | Fix the timing case in advance and reuse a previously checked initialization. |
+| D033 | Fix the primary study at 500 runs across ten missing classes, seeds `[81, 42, 123, 2023, 2026, 17, 314, 512, 1024, 2025]` and five strategies. Keep the pilot separate. | Approved | Predetermine coverage independently of timing and performance. Supersedes D011, D023 and D024. |
+| D034 | Use budget-capped completed-batch discovery cost and normalized accuracy learning-curve area as primary outcomes. Always report the unsuccessful discovery rate with capped cost. | Approved | Compare equal budgets and distinguish censoring from final-batch hits. |
+| D035 | Integrate accuracy by trapezoids over actual annotation counts from zero through the full budget and divide by that budget. | Approved | Include starting performance and weight intervals by the labels consumed. |
+| D036 | Estimate paired strategy-minus-random differences and 95% percentile bootstrap intervals using 10,000 replications. Resample matched seed blocks across the ten fixed classes. | Approved | Preserve pairing across strategies and classes. Implementation belongs to analysis. |
+| D037 | Plot empirical discovery probability at completed budgets with all completed runs in the denominator. | Approved | Retain unsuccessful runs at every budget. |
+| D038 | Validate uniform random sampling against the without-replacement discovery distribution. | Approved | Provide an independent check of sampling and batch accounting. |
+| D039 | Begin with sequential CPU runs, one BLAS thread and consistent elapsed seconds from `time.perf_counter()`. | Approved | Separate run costs from shared work and limit thread variability. |
+| D040 | Persist and validate a checkpoint after each completed experimental run. | Approved | Support recovery without counting partial or corrupt results. Persistence and recovery belong to the study runner. |
+| D041 | Time all five strategies with cat (ID 3), seed 81 and 100 additional annotations each in a separate computational pilot. | Approved | Expand D032 into a fixed timing exercise outside the primary 500 runs. |
+| D042 | Validate all [record invariants](experimental_protocol.md#validation-and-reporting) on completion and reconstruction. | Approved | Detect inconsistent histories, summaries, metrics and timings before analysis. |
 
 ## Implementation of D015 and D016
 
@@ -45,13 +55,14 @@ Cache schema 1 separates the scientific specification from execution provenance 
 
 ## Phase 6 scope and prior exposure
 
-The Phase 5 classifier diagnostic already examined the cat/81 initialization. It was separate from comparative strategy runs and does not count toward pilot coverage. Phase 6 implements paired starts, random streams, the five acquisition rules, the oracle, pool transitions and discovery accounting. Pilot timing and run reporting (D031) remain pending.
+The Phase 5 classifier diagnostic already examined the cat/81 initialization. It was separate from comparative strategy runs and does not count toward pilot coverage. Phase 6 implements paired starts, random streams, the five acquisition rules, the oracle, pool transitions and discovery accounting. Single-run metrics, execution and validated JSON records are implemented with synthetic checks. Pilot timing, study execution, recovery, CSV summaries and analysis remain pending.
 
 The [acquisition implementation](experimental_protocol.md#acquisition-rules) applies D027 with a seeded permutation and stable sort for uncertainty, and uniform draws among exact distance maxima for k-center. For D029, direct float64 differences in bounded blocks avoid cancellation for nearby points. Retaining a pending proposal until both state index vectors match protects the committed geometry and allows deterministic retries after annotation failure.
 
+## Execution planning
+
+The earlier runtime-dependent plan considered 45, 150 or 250 comparative runs. D033 retires all three alternatives. Pilot duration informs resource planning only. The five pilot runs must remain separate from the primary study even where class, seed and strategy coincide. The future study runner must keep these records in distinct study contexts.
+
 ## Unresolved decisions
 
-Record each resolution and rationale before using it. Update the protocol where relevant.
-
-- **Execution** — remaining environment versions, Colab hardware, timing boundaries, feasibility thresholds, reduced-tier class identities and final tier.
-- **Analysis** — learning-curve integration and scaling convention, paired uncertainty estimates and aggregation across seeds and classes.
+Record the actual Colab hardware, remaining software versions and shared extraction costs where available. Document any proposed protocol change and obtain approval before changing the fixed design.

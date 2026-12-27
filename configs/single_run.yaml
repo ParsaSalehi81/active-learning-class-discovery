@@ -1,0 +1,8 @@
+# One strategy from the separate computational pilot (cat, original ID 3).
+strategy: random
+missing_class: 3
+seed: 81
+initial_samples_per_class: 20
+batch_size: 5
+annotation_budget: 100
+classifier: classifier.yaml

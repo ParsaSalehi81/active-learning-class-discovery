@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "al_discovery"
 version = "0.1.0"
 requires-python = ">=3.10"
-dependencies = ["torch", "torchvision", "pillow", "numpy", "PyYAML", "scikit-learn==1.6.1"]
+dependencies = ["torch", "torchvision", "pillow", "numpy", "PyYAML", "scikit-learn==1.6.1", "threadpoolctl"]
 
 [project.optional-dependencies]
 test = ["pytest"]
