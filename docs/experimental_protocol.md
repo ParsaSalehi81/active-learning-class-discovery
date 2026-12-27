@@ -15,7 +15,21 @@ For each missing class $m$ and seed, construct a single starting split shared by
 | Missing examples | All training examples of $m$ | 5,000 |
 | Initial unlabeled pool $U_0$ | Remaining represented and missing examples | 49,820 |
 
-Only split construction may use class membership to create this starting partition. Keep hidden labels and missing-class identity out of acquisition inputs. The annotation simulator reveals ground-truth training labels only for the completed batch. Keep test inputs and labels isolated from training, acquisition, preprocessing decisions and model or strategy selection.
+Reproduce the Phase 5 split with `np.random.Generator(np.random.PCG64(seed))` directly. Visit original class IDs in ascending order, skipping $m$. For each represented class, use `np.flatnonzero(train_labels == class_id)` in original row order and call `rng.choice(candidates, 20, replace=False)` once. Sort the concatenated indices and form the ascending complement with `np.setdiff1d` over all training indices. Copy this same partition into an independent state for each strategy. The production cache enforces the full class counts. Smaller fixtures and alternate counts are for offline checks.
+
+Only split construction may use class membership to create this starting partition. The learner receives the two index vectors and the labels aligned with the labeled indices. Keep hidden labels, the oracle and the missing-class identity out of acquisition inputs. Keep test inputs and labels isolated from training, acquisition, preprocessing decisions and model or strategy selection.
+
+## Random streams
+
+For each acquisition stream use `np.random.Generator(np.random.PCG64(sequence))`, where `sequence = np.random.SeedSequence(seed, spawn_key=(missing_class, strategy_id, purpose_id))`. The identifiers are fixed independently of execution order.
+
+| Identifier | Stable mapping |
+| --- | --- |
+| Missing class | Original CIFAR-10 ID 0–9 |
+| Strategy | `random` 1, `least_confidence` 2, `margin` 3, `entropy` 4, `k_center` 5 |
+| Purpose | `random_acquisition` 1, `tie_breaking` 2 |
+
+Create each required generator once per run and purpose outside the strategy, then reuse it across rounds. Recreating it restarts the sequence. Never share mutable generators between strategies. The initialization generator uses the base seed alone. Record the NumPy version, seed and stream identifiers for reproduction.
 
 ## Representation and classifier
 
@@ -64,22 +78,34 @@ x_j\in\arg\max_{x\in U\setminus B_{j-1}}
 \qquad B_j=B_{j-1}\cup\{x_j\}.
 $$
 
-Each new center immediately affects the next Euclidean distance calculation. No labels are needed for this update. Fix tie-breaking before execution and preserve the actual selection order.
+For greedy k-center retain each candidate's minimum **squared** Euclidean distance to the current centers. Initialize from $L$, then take the elementwise minimum with distances to each newly selected center before choosing the next one. Remove selected rows and carry the remaining distances across batches. Squaring preserves the ranking. No labels are needed for these updates.
+
+For exactly equal priorities, use the dedicated tie-breaking generator to randomize selection and within-batch order among tied candidates. Preserve the actual order, including ties at the batch cutoff. Distinct priorities stay ordered without a tolerance.
 
 ## Run schedule
 
 1. Fit from scratch on $L_0$ and evaluate at zero additional annotations.
-2. Select and log the ordered batch, then reveal all five labels together. Remove the batch from $U$ and add it to $L$.
+2. Select and log the complete ordered batch. The state checks the remaining budget and requires five distinct, in-range members of $U$. Query the training oracle once, validate the response, append the ordered indices and corresponding labels to $L$ and remove the batch from $U$. Preserve acquisition order in the history.
 3. Refit from scratch on the expanded labeled set and evaluate on the held-out test partition.
 4. Repeat steps 2–3 for 20 rounds in total, continuing after discovery. Every run spends 100 additional labels and ends with 280 labeled and 49,720 unlabeled examples.
 
 This gives 21 evaluations at budgets $b=0,5,\ldots,100$. The initial 180 labels are excluded from all acquisition costs.
 
+The oracle retains no query history. The state rejects repeats before annotation and leaves the partition, history and counters unchanged on failure. The interface isolates labels for experimental use. It provides no security sandbox.
+
 ## Discovery outcomes
 
-Let $q_i$ be the $i$th query in acquisition order. Define first-hit position $T=\min\{i\ge1:y(q_i)=m\}$ and completed-batch cost $D=5\lceil T/5\rceil$. For example, a first hit at position 7 costs 10 annotations. The position is retrospective because labels arrive together.
+Let $q_i$ be the $i$th query in acquisition order. Define first-hit position $T=\min\{i\ge1:y(q_i)=m\}$ and completed-batch cost $D=5\lceil T/5\rceil$. The position is retrospective because labels arrive together.
 
-If no hit occurs by 100, record both outcomes as **right-censored at 100**. Store the observation limit and a separate discovery indicator. A hit in the last batch is a success even though its cost equals the censoring limit.
+Compute outcomes from the acquired labels only, after complete batches. Store `annotation_budget` (100) and mark `completed` only when all 100 labels have been acquired. Track discovery separately from completion. For a first hit at position 8, the discovery round is 2 and the cost is 10 throughout the rest of the run.
+
+| History | discovered | Position, round, cost | Capped cost | right_censored |
+| --- | --- | --- | --- | --- |
+| Hit observed | true | $T$, $\lceil T/5\rceil$, $D$ | $D$ | false |
+| No hit yet, budget remaining | false | All null | null | false |
+| No hit at full budget | false | All null | 100 | true |
+
+A hit at position 100 is a success in round 20. Both that hit and a **right-censored** miss have capped cost 100. Only the hit has observed discovery cost 100.
 
 - **Discovery probability** at each completed budget $b$ is the fraction of all runs for the strategy with observed $D\le b$. Keep unsuccessful runs in the denominator.
 - **Unsuccessful discovery rate** is the fraction without a hit by 100, equal to one minus discovery probability at 100.
@@ -108,7 +134,7 @@ At each checkpoint use all 10,000 test examples. Compute one-vs-rest counts for 
 
 ## Execution tiers
 
-One run is one strategy for one missing class and one seed. Use paired seeds across strategies. The target covers each CIFAR-10 class once as the missing class for each of three seeds.
+One run is one strategy for one missing class and one seed. Use paired seeds across strategies. The target covers all ten missing classes for seeds `[81, 42, 123]`. The extended tier uses `[81, 42, 123, 2023, 2026]`.
 
 | Tier | Missing classes | Seeds | Strategies | Runs |
 | --- | ---: | ---: | ---: | ---: |
@@ -117,12 +143,12 @@ One run is one strategy for one missing class and one seed. Use paired seeds acr
 | Target | 10 | 3 | 5 | 150 |
 | Extended | 10 | 5 | 5 | 250 |
 
-Measure pilot runtime in Google Colab. Select and document the feasible tier using computational constraints **before inspecting comparative strategy performance**. Never use test outcomes to choose the tier, tune the model or select a strategy.
+Measure pilot runtime in Google Colab with cat (original ID 3) withheld and seed 81. The Phase 5 classifier diagnostic already examined this initialization separately from comparative strategy runs. Select and document the feasible tier using computational constraints **before inspecting comparative strategy performance**. Never use test outcomes to choose the tier, tune the model or select a strategy.
 
 ## Validation and reporting
 
 - Require automated mathematical checks for normalization, probability and score calculations, selection direction, center updates, batch rounding, censoring and metric values on known examples.
 - Require behavioral checks for split isolation, hidden-label protection, identical paired starts, seed reproducibility, unique acquisitions, pool conservation, fixed budgets and continued acquisition after a hit.
 - Test the nine-to-ten-class transition with different withheld label IDs, including the prediction mapping, zero pre-discovery recall and fixed ten-class macro F1.
-- Record seeds, split IDs, configuration, acquisition order and evaluation history. Compare strategies within matched class and seed pairs. Report class-specific outcomes alongside aggregate comparisons.
+- Use structured JSON per run for configuration, environment, seeds, stream and split IDs, ordered acquisitions, discovery outcomes, evaluations and timing. Use CSV for summary tables. Serialization and reporting are deferred. Compare strategies within matched class and seed pairs. Report class-specific outcomes alongside aggregate comparisons.
 - Retain all unsuccessful discoveries. Report uncertainty, actual coverage and limitations, including limited seeds, simulated labels and reliance on one dataset and representation. Distinguish theoretical expectations from measured outcomes.

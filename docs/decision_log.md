@@ -26,6 +26,16 @@ These decisions govern the expanded study. The [project brief](project_brief.md)
 | D020 | Use `fit_intercept=True`, `class_weight=None` and no further feature scaling. | Approved | Allow class offsets, give each labeled example equal weight and preserve the normalized representation. |
 | D021 | Fit from scratch after each batch with `warm_start=False` and original CIFAR-10 IDs. | Approved | Avoid carrying optimizer state across rounds and preserve label meaning when a new class appears. |
 | D022 | Treat `ConvergenceWarning` as a fitting failure during development and validation. | Approved | Surface incomplete optimization before downstream use and prevent silent changes to solver settings. |
+| D023 | Use target seeds `[81, 42, 123]`. | Approved | Fix the three repetitions before comparing strategies and retain the Phase 5 seed. |
+| D024 | Use extended seeds `[81, 42, 123, 2023, 2026]`. | Approved | Expand coverage while retaining all target pairs. |
+| D025 | Give every strategy identical initial labeled and unlabeled indices within each missing-class and seed pair. | Approved | Control for starting examples and preserve the Phase 5 split procedure. |
+| D026 | Use separate deterministic NumPy PCG64 streams for initialization, random acquisition and tie-breaking. | Approved | Keep the starting split reproducible and isolate draws from changes in strategy order or draw counts. |
+| D027 | Randomize the order of exactly equal priorities with the seeded tie-breaking stream. | Approved | Avoid systematic preference for low row IDs without affecting random acquisition. |
+| D028 | Reveal training labels through an explicit annotation oracle after selection of a complete batch. | Approved | Keep hidden labels outside acquisition and give the state sole responsibility for query eligibility. |
+| D029 | Update greedy k-center incrementally using retained nearest-center squared Euclidean distances. | Approved | Squaring preserves the ranking and incremental updates avoid repeating distances to previous centers. |
+| D030 | Store nullable first-hit outcomes, discovery and censoring indicators, completed-batch cost and capped cost. | Approved | Charge every label in the revealing batch and distinguish late hits, unfinished histories and right-censored misses. |
+| D031 | Use structured JSON run records and CSV summary tables. | Approved | Preserve ordered, nested run details and support tabular comparisons. |
+| D032 | Use cat (original ID 3) and seed 81 for the computational pilot. | Approved | Fix the timing case in advance and reuse a previously checked initialization. |
 
 ## Implementation of D015 and D016
 
@@ -33,10 +43,13 @@ The [feature configuration](../configs/features.yaml) and [CLI](../README.md#fro
 
 Cache schema 1 separates the scientific specification from execution provenance so validated arrays can move between machines. Each NumPy file has a SHA-256 digest. The writer validates a complete staged cache before replacing an earlier copy. Archive builds accept an explicit source SHA because Colab may lack Git history. These are redevelopment implementation details. Pretrained extraction and cache verification completed in Colab. Pilot timing remains pending.
 
+## Phase 6 scope and prior exposure
+
+The Phase 5 classifier diagnostic already examined the cat/81 initialization. It was separate from comparative strategy runs and does not count toward pilot coverage. Pilot timing is pending. D029 and D031 specify future work. Phase 6 implements the paired starts, random streams, oracle, pool transitions and discovery accounting. Acquisition rules, including application of the tie-breaking stream, and run reporting remain deferred.
+
 ## Unresolved decisions
 
 Record each resolution and rationale before using it. Update the protocol where relevant.
 
-- **Sampling** — seed values, random stream handling, tie-breaking and within-batch ordering for equal priorities.
-- **Execution** — remaining environment versions, Colab hardware, timing boundaries, feasibility thresholds, pilot and reduced-tier class identities, and final tier.
+- **Execution** — remaining environment versions, Colab hardware, timing boundaries, feasibility thresholds, reduced-tier class identities and final tier.
 - **Analysis** — learning-curve integration and scaling convention, paired uncertainty estimates and aggregation across seeds and classes.
