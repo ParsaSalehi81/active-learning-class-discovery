@@ -109,7 +109,7 @@ Compute outcomes from the acquired labels only, after complete batches. Store `a
 
 A hit at position 100 is a success in round 20. Both that hit and a **right-censored** miss have capped cost 100. Only the hit has observed discovery cost 100.
 
-- **Discovery probability** at each completed budget $b$ is the fraction of all runs for the strategy with observed $D\le b$. Keep unsuccessful runs in the denominator.
+- **Discovery probability** at each completed budget $b$ is the fraction of all completed runs for the strategy with observed $D\le b$. Keep unsuccessful runs in the denominator.
 - **Unsuccessful discovery rate** is the fraction without a hit by 100, equal to one minus discovery probability at 100.
 - **Budget-capped discovery effort** is $\min(D,100)$ per run. Include 100 for censored runs when averaging and report the unsuccessful rate alongside it. Do not treat the cap as an observed hit.
 
@@ -124,33 +124,59 @@ $$
 
 This is a theoretical expectation for the uncapped position in a full random ordering. It is neither an experimental result nor the expected completed-batch cost.
 
-## Classification and runtime
+For a pool of size $N$ containing $M$ missing examples, let $S(b)$ denote the probability of no hit after $b$ draws. Check the observed random discovery curve against the following distribution at completed budgets. For batch size $q$ dividing total budget $B$,
 
-At each checkpoint use all 10,000 test examples. Compute one-vs-rest counts for each of the ten fixed labels.
+$$
+S(b)=\prod_{j=0}^{b-1}\frac{N-M-j}{N-j},\quad
+P(T\le b)=1-S(b),\qquad
+E[\min(D,B)]=q\sum_{j=0}^{B/q-1}S(jq).
+$$
 
-- **Overall accuracy** $A(b)$ is the fraction of correct test predictions.
-- **Missing-class recall** is $TP_m/(TP_m+FN_m)$. It is zero before discovery, including at initialization.
-- **Macro F1** is $\frac{1}{10}\sum_{c=1}^{10}2TP_c/(2TP_c+FP_c+FN_c)$ with classes indexed from 1 to 10 for notation. Include the missing class even when its F1 is zero.
-- **Area under the accuracy learning curve** summarizes $A(b)$ over the full additional budget from 0 to 100. Use the same 21 checkpoints and a prespecified integration and scaling convention for every run.
-- **Computational runtime** measures elapsed time under consistent timing boundaries. Record hardware, software versions and any shared feature extraction costs so pilot estimates and comparisons are interpretable.
+Use $S(0)=1$ and $S(b)=0$ for $b>N-M$. The sum charges a batch when its starting pool has seen no earlier hit. The [metrics module](../src/al_discovery/metrics.py) uses log probabilities and a stable complement. These checks never inform acquisition.
 
-## Execution tiers
+## Classification and primary outcomes
 
-One run is one strategy for one missing class and one seed. Use paired seeds across strategies. The target covers all ten missing classes for seeds `[81, 42, 123]`. The extended tier uses `[81, 42, 123, 2023, 2026]`.
+The two primary outcomes are **budget-capped completed-batch discovery cost** (always report the unsuccessful discovery rate alongside it) and **normalized area under the test accuracy learning curve**. Evaluate all 10,000 held-out images in one prediction pass per checkpoint.
 
-| Tier | Missing classes | Seeds | Strategies | Runs |
-| --- | ---: | ---: | ---: | ---: |
-| Pilot | 1 | 1 | 5 | 5 |
-| Minimum | 3 | 3 | 5 | 45 |
-| Target | 10 | 3 | 5 | 150 |
-| Extended | 10 | 5 | 5 | 250 |
+- Overall accuracy $A(b)$ is the fraction of correct predictions.
+- Missing-class recall is $TP_m/(TP_m+FN_m)$. It is zero before discovery. Reject a reference set without any targets of class $m$.
+- Macro F1 averages $2TP_c/(2TP_c+FP_c+FN_c)$ over original IDs 0 through 9 with zero for an undefined term.
+- Optional represented-class accuracy excludes $m$ throughout the run. Reject an empty reference subset.
 
-Measure pilot runtime in Google Colab with cat (original ID 3) withheld and seed 81. The Phase 5 classifier diagnostic already examined this initialization separately from comparative strategy runs. Select and document the feasible tier using computational constraints **before inspecting comparative strategy performance**. Never use test outcomes to choose the tier, tune the model or select a strategy.
+Integrate over all 21 actual budgets $0=b_0<\cdots<b_{20}=B=100$, including the starting evaluation. The curve may decrease.
+
+$$
+\mathrm{nAULC}=\frac{1}{B}\sum_{i=1}^{20}
+(b_i-b_{i-1})\frac{A(b_i)+A(b_{i-1})}{2}.
+$$
+
+## Execution and analysis
+
+One run is one strategy for one missing class and one seed. Execute the following studies separately in Google Colab.
+
+| Study | Missing classes | Seeds | Strategies | Additional labels per run | Runs |
+| --- | --- | --- | ---: | ---: | ---: |
+| Computational pilot | Cat (ID 3) | 81 | 5 | 100 | 5 |
+| Primary | All ten | 81, 42, 123, 2023, 2026, 17, 314, 512, 1024, 2025 | 5 | 100 | 500 |
+
+The Phase 5 cat/81 diagnostic was separate from both. Keep pilot and primary records separate even for identical settings. D033 supersedes the earlier runtime-selected tiers and three- and five-seed targets. Pilot timing informs compute planning only. Never use test performance to tune settings, select strategies or change coverage.
+
+For each outcome, subtract random from the strategy within each class and seed pair. Report class-specific comparisons and the mean paired difference over the fixed design. During analysis, construct 95% percentile bootstrap intervals from 10,000 replications. In each replication draw ten seed blocks with replacement, using the same selected seeds across all ten fixed classes and strategies. Take the 2.5th and 97.5th percentiles. Implementation is deferred to analysis.
+
+## Runtime boundaries
+
+Initially execute sequentially on CPU. Scope the BLAS limit to one thread within execution and measure elapsed seconds with `time.perf_counter()`. Wall time starts with seeded split construction or verification and ends after the final discovery and area calculations. Cache loading, verification, Drive transfer, environment inspection, final record validation and writing are outside this interval. Record hardware and software versions and account for shared extraction costs separately where known.
+
+- Initialization includes the independent state, oracle, stream and initial k-center distances.
+- Fit time includes gathering labeled rows. Evaluation covers test prediction and metrics.
+- Pool prediction includes gathering eligible rows. Record zero for random and k-center.
+- Acquisition covers scoring and selection, including k-center distance updates and the immediate post-transition commit. Annotation covers the oracle and state transition.
+- At zero budget record zero for selection, pool prediction and annotation. Wall time also includes loop and record assembly overhead.
 
 ## Validation and reporting
 
-- Require automated mathematical checks for normalization, probability and score calculations, selection direction, center updates, batch rounding, censoring and metric values on known examples.
-- Require behavioral checks for split isolation, hidden-label protection, identical paired starts, seed reproducibility, unique acquisitions, pool conservation, fixed budgets and continued acquisition after a hit.
-- Test the nine-to-ten-class transition with different withheld label IDs, including the prediction mapping, zero pre-discovery recall and fixed ten-class macro F1.
-- Use structured JSON per run for configuration, environment, seeds, stream and split IDs, ordered acquisitions, discovery outcomes, evaluations and timing. Use CSV for summary tables. Serialization and reporting are deferred. Compare strategies within matched class and seed pairs. Report class-specific outcomes alongside aggregate comparisons.
-- Retain all unsuccessful discoveries. Report uncertainty, actual coverage and limitations, including limited seeds, simulated labels and reliance on one dataset and representation. Distinguish theoretical expectations from measured outcomes.
+- Check normalization, probabilities, score direction, center updates, batch rounding, censoring, integration and the analytical baseline against independent fixtures. Verify isolation of test data and hidden labels, identical paired starts, deterministic streams and continued acquisition after a hit. Test the nine-to-ten-class transition and original prediction IDs with different withheld classes.
+- Schema 1 records the effective configuration, source and feature manifest, environment, seed, PCG64 stream, split and run IDs, initial labeled rows, ordered queries and labels, evaluations, discovery, area and timings. Validate on completion, serialization and reconstruction. Keep pool probabilities transient.
+- Require nine balanced initial classes, sorted initial IDs, unique in-range acquisitions disjoint from initialization and exact agreement between batches and histories. Check 21 checkpoints, five labels per round, 100 queries, 180 to 280 labeled and 49,820 to 49,720 eligible rows. Check observed IDs and counts, cumulative hits, pre-discovery recall, iteration counts, bounded finite metrics and nonnegative finite timings.
+- Recompute the first hit, completed-batch cost, censoring and normalized area from ordered histories. A technical failure aborts execution. Retain every completed miss. Apply the corresponding size and budget checks to explicit synthetic fixtures.
+- The future study runner will persist and validate a checkpoint after each completed run and manage recovery. CSV summaries and bootstrap reporting follow separately. Report actual coverage, uncertainty and limitations, including finite seed coverage, simulated labels and reliance on one dataset and representation. Distinguish theoretical expectations from measured outcomes.

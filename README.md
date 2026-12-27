@@ -1,6 +1,6 @@
 # Active Learning for Missing-Class Discovery
 
-**Under development · Phase 6 · Acquisition strategies and active learning state**
+**Under development · Phase 6 · Single-run experiments and evaluation**
 
 How many images must we label before a classifier sees its first example of a missing class? This study will compare five acquisition strategies on CIFAR-10 using pretrained ResNet-18 representations. It will also measure how classification accuracy changes as the annotation budget grows.
 
@@ -16,11 +16,13 @@ Each run starts with 20 labeled images from each of nine classes. All 5,000 trai
 
 The strategies are uniform random sampling without replacement, least confidence, margin sampling, predictive entropy and greedy k-center. Each receives the same initial split within a class and seed pair, then acquires 20 batches of five labels. Acquisition continues after discovery. We will report both the first matching position and the cost of the full batch.
 
-The target is 150 runs across ten missing classes and paired seeds 81, 42 and 123. Pilot runtime with cat (ID 3) withheld and seed 81 will determine the feasible tier before anyone inspects comparative performance.
+The [primary study](docs/experimental_protocol.md#execution-and-analysis) fixes 500 runs across ten missing classes, ten paired seeds and five strategies. The separate computational pilot uses cat (ID 3), seed 81 and all five strategies with the full budget. Pilot timing informs compute planning only.
+
+The primary outcomes are completed-batch discovery cost capped at 100 labels, always reported with the unsuccessful discovery rate, and normalized area under the test accuracy curve. The area uses trapezoids over all 21 budgets including zero. A miss and a final-batch hit both cost 100, but only the hit counts toward discovery probability.
 
 ## Background and status
 
-This is an expanded redevelopment of a 2023 university course project. The original implementation files were lost. The [project brief](docs/project_brief.md) separates confirmed course requirements from the new design. The [data module](src/al_discovery/data.py), [feature extractor](src/al_discovery/features.py) and [cache](src/al_discovery/cache.py) have offline tests. The Phase 4 Colab run generated and verified caches for 50,000 training and 10,000 test images. The Phase 5 [classifier](src/al_discovery/classifier.py) diagnostic examined the cat/81 initialization separately from comparative strategy runs. Phase 6 adds offline checks for initialization, all five acquisition strategies, annotation, pool updates and discovery. Experiment execution, pilot timing and reporting remain pending.
+This is an expanded redevelopment of a 2023 university course project. The original implementation files were lost. The [project brief](docs/project_brief.md) separates confirmed course requirements from the new design. The [data module](src/al_discovery/data.py), [feature extractor](src/al_discovery/features.py) and [cache](src/al_discovery/cache.py) have offline tests. The Phase 4 Colab run generated and verified caches for 50,000 training and 10,000 test images. The Phase 5 [classifier](src/al_discovery/classifier.py) diagnostic examined the cat/81 initialization separately from comparative strategy runs. Phase 6 adds offline checks for initialization, all five acquisition strategies, annotation, pool updates and discovery. The single-run engine and JSON validation also have synthetic tests. Pilot and primary execution, multi-run recovery, CSV summaries and paired bootstrap analysis remain pending.
 
 ## Local development
 
@@ -154,6 +156,38 @@ selector.commit(state.labeled_indices, state.unlabeled_indices)
 If annotation fails, skip `commit`. Calling `propose` again with the same pool and size returns the same batch without more draws. After success, `commit` checks both ordered ID vectors before publishing the new distances. A stale pool or mismatched transition raises an error. See the [acquisition rules](docs/experimental_protocol.md#acquisition-rules) and [discovery definitions](docs/experimental_protocol.md#discovery-outcomes).
 
 Run the synthetic k-center smoke test with `.venv/bin/python -m pytest -q tests/test_k_center.py -k incremental_smoke --durations=1`. It checks one initialization with 180 centers and 100 single-center updates on 1,024 × 32 synthetic features. Timing includes test instrumentation and serves only as a local development check.
+
+## Single-run experiments
+
+[Single-run YAML](configs/single_run.yaml) specifies the random strategy for the pilot identity. Its classifier path resolves relative to that YAML. Load a previously verified cache and supply the full Git SHA for the experiment source. The extraction commit remains separate in the original manifest.
+
+```python
+import os
+
+from al_discovery.cache import load_cache
+from al_discovery.experiment import run_experiment
+from al_discovery.records import RunRecord, validate_record
+from al_discovery.run_config import load_run_config
+
+cache = load_cache(os.environ["CACHE_ROOT"])
+config = load_run_config(
+    "configs/single_run.yaml",
+    source_commit=os.environ["SOURCE_COMMIT"],
+    feature_metadata=cache.metadata,
+)
+result = run_experiment(config, cache)
+validate_record(result)
+restored = RunRecord.from_json(result.to_json())
+assert restored == result
+```
+
+The immutable configuration binds the effective classifier settings and feature manifest digest to the run. Production YAML fixes 20 examples per represented class, five labels per batch and 100 additional labels. Only direct construction of `RunConfig(..., synthetic=True)` with empty cache metadata and omitted production provenance permits small fixtures. Use [the integration tests](tests/test_experiment.py) for offline examples.
+
+An optional `partition=` must match the seeded split exactly. Each execution creates independent state and one strategy stream. It fits and evaluates once initially and after each batch, even after discovery. A failed fit, prediction, annotation or geometry update raises an exception. Only completed runs return a record.
+
+Schema 1 stores the configuration, environment, split and stream identifiers, ordered labeled rows and batches, discovery outcome, test metrics, iterations and [timings in seconds](docs/experimental_protocol.md#runtime-boundaries). The split ID hashes the training size and ordered initial indices and labels. The run ID hashes the configuration and split ID. Keep pilot and primary outputs separate because identical inputs share an ID. Validation checks internal consistency and cannot authenticate the original files. Use `load_cache` for file verification.
+
+The engine scopes BLAS to one thread with `threadpoolctl` and uses thread-local Accelerate control on macOS 15+ when available. Execution stops if no controllable backend is detected. To check metrics, records and execution without a real cache, run `.venv/bin/python -m pytest -q tests/test_metrics.py tests/test_records.py tests/test_experiment.py`.
 
 ## Planned repository layout
 
