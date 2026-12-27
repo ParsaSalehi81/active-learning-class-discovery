@@ -1,0 +1,11 @@
+dataset: CIFAR-10
+model: resnet18
+weights: ResNet18_Weights.IMAGENET1K_V1
+precision: float32
+normalize_embeddings: true
+
+batch_size: 128
+num_workers: 2
+device: auto
+data_root: data
+cache_root: embeddings/resnet18
