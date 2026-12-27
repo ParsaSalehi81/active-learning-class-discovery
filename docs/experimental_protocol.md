@@ -27,14 +27,20 @@ Extract the 512-dimensional vector $h(x)$ immediately before the final classific
 
 Cache each partition separately as row-aligned NumPy arrays of L2-normalized embeddings, labels and original indices. Record the partition, weights, transforms, extraction settings and environment in JSON metadata. Keep cached hidden labels isolated from acquisition.
 
-Fit multinomial logistic regression on all currently labeled embeddings. For observed labels $C$ and logits $a_c=w_c^\top z(x)+b_c$, define
+Fit a fresh scikit-learn 1.6.1 `LogisticRegression` on all currently labeled training embeddings and their revealed original IDs at initialization and after each completed batch. Exclude hidden labels, missing-class identity and test data from fitting. Use the [fixed configuration](../configs/classifier.yaml) with `solver=lbfgs`, L2 penalty, `C=1.0`, `fit_intercept=True`, `class_weight=None` and `warm_start=False`. L-BFGS uses multinomial loss for the nine- and ten-class fits. Apply no further scaling, resampling, calibration or tuning. Validate unit norms with absolute tolerance 1e-5 and zero relative tolerance. Scikit-learn internally converts labeled rows to float64 for L-BFGS optimization. The float32 cache remains unchanged.
+
+Use `max_iter=500` and `tol=1e-4`. During development and validation, fail the fit on a scikit-learn `ConvergenceWarning` and preserve its diagnostic. Do not retry with altered settings. Record the effective configuration, environment and fitted iteration counts with the run.
+
+For observed labels $C$ and logits $a_c=w_c^\top z(x)+b_c$, define
 
 $$
 p_c(x)=\frac{\exp(a_c)}{\sum_{j\in C}\exp(a_j)},\qquad
 \hat y(x)=\arg\max_{c\in C}p_c(x).
 $$
 
-Maintain the mapping between probability columns and original class IDs. Initially $|C|=9$. After the first batch containing $m$, refit with all ten observed classes, including the newly acquired examples. The closed-set classifier cannot predict $m$ before discovery.
+For $N$ rows, return exactly $N$ × $|C|$ finite, nonnegative probabilities without padding. Allow absolute error 1e-8 at the upper bound of one and in row sums (zero relative tolerance). Column $j$ corresponds to `classifier.classes_[j]` in ascending original ID order. Use the estimator’s predicted IDs or map argmax through that array.
+
+Initially $|C|=9$. After the first batch containing $m$, refit with all ten observed classes, including the newly acquired examples. The closed-set classifier cannot predict $m$ before discovery, so its recall for that class is zero. One revealed example suffices for representation after refitting, with no guarantee of positive recall.
 
 ## Acquisition rules
 
