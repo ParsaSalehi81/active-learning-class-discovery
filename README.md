@@ -1,6 +1,6 @@
 # Active Learning for Missing-Class Discovery
 
-**Under development · Phase 3 · Repository foundation**
+**Under development · Phase 4 · Data pipeline**
 
 How many images must we label before a classifier sees its first example of a missing class? This study will compare five acquisition strategies on CIFAR-10 using pretrained ResNet-18 representations. It will also measure how classification accuracy changes as the annotation budget grows.
 
@@ -20,7 +20,17 @@ The target is 150 runs across ten missing classes and three paired seeds. Pilot 
 
 ## Background and status
 
-This is an expanded redevelopment of a 2023 university course project. The original implementation files were lost. The [project brief](docs/project_brief.md) separates confirmed course requirements from the new design. This repository currently contains documentation and directory placeholders. Implementation, experiments and results are pending.
+This is an expanded redevelopment of a 2023 university course project. The original implementation files were lost. The [project brief](docs/project_brief.md) separates confirmed course requirements from the new design. The [data module](src/al_discovery/data.py) loads one CIFAR-10 partition at a time, preserves original indices, validates label counts and batches samples in order. Real CIFAR-10 validation in Colab, feature extraction and experiments are pending.
+
+## Local development
+
+From the repository root on macOS with Python 3.13, install the editable package and run the offline tests. The tests use synthetic samples and require no dataset or model downloads.
+
+```sh
+python3.13 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m pytest
+```
 
 ## Planned repository layout
 
