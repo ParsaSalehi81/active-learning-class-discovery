@@ -68,7 +68,7 @@ Let $L,U$ be the current labeled set and pool. Each strategy returns an ordered 
 | Predictive entropy | Maximize $-\sum_{c\in C}p_c(x)\log p_c(x)$ with $0\log 0=0$. |
 | Greedy k-center | Repeatedly maximize distance to the nearest current center, as defined below. |
 
-For each uncertainty rule, rank the pool once using the same round's predictions and take the five highest-priority examples in order. Do not retrain within a batch.
+For each uncertainty rule, rank the pool once using the same round's predictions and take the five highest-priority examples in order. Do not retrain within a batch. Row $i$ of the probability matrix corresponds to the original training ID at position $i$ in the supplied pool. Scoring requires finite entries in $[0,1]$ and checks row sums in the input precision with absolute tolerance 1e-8 and zero relative tolerance. Compute scores in at least float64. Entropy uses natural logarithms on positive entries only, without smoothing or normalization.
 
 For greedy k-center, start with $B_0=\varnothing$. For $j=1,\ldots,5$, choose
 
@@ -80,7 +80,9 @@ $$
 
 For greedy k-center retain each candidate's minimum **squared** Euclidean distance to the current centers. Initialize from $L$, then take the elementwise minimum with distances to each newly selected center before choosing the next one. Remove selected rows and carry the remaining distances across batches. Squaring preserves the ranking. No labels are needed for these updates.
 
-For exactly equal priorities, use the dedicated tie-breaking generator to randomize selection and within-batch order among tied candidates. Preserve the actual order, including ties at the batch cutoff. Distinct priorities stay ordered without a tolerance.
+Compute squared distances by summing squared float64 coordinate differences in blocks of up to 512 candidate rows, one center at a time. This avoids subtracting nearly equal norms and requires no pairwise distance matrix. Keep the proposed distances separate until the state accepts the batch and both ordered index vectors match the proposal. A failed annotation leaves the committed distances intact and the batch available for retry.
+
+For exactly equal priorities, use the dedicated tie-breaking generator to randomize selection and within-batch order among tied candidates. Preserve the actual order, including ties at the batch cutoff. Distinct priorities stay ordered without a tolerance. For uncertainty, permute the pool positions once per round and apply a stable priority sort. For k-center, draw uniformly among exact maximizers only when more than one exists. Uniform random sampling uses its own acquisition stream and preserves draw order.
 
 ## Run schedule
 

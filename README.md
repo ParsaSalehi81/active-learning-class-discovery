@@ -1,6 +1,6 @@
 # Active Learning for Missing-Class Discovery
 
-**Under development · Phase 6 · Active learning state and discovery accounting**
+**Under development · Phase 6 · Acquisition strategies and active learning state**
 
 How many images must we label before a classifier sees its first example of a missing class? This study will compare five acquisition strategies on CIFAR-10 using pretrained ResNet-18 representations. It will also measure how classification accuracy changes as the annotation budget grows.
 
@@ -20,7 +20,7 @@ The target is 150 runs across ten missing classes and paired seeds 81, 42 and 12
 
 ## Background and status
 
-This is an expanded redevelopment of a 2023 university course project. The original implementation files were lost. The [project brief](docs/project_brief.md) separates confirmed course requirements from the new design. The [data module](src/al_discovery/data.py), [feature extractor](src/al_discovery/features.py) and [cache](src/al_discovery/cache.py) have offline tests. The Phase 4 Colab run generated and verified caches for 50,000 training and 10,000 test images. The Phase 5 [classifier](src/al_discovery/classifier.py) diagnostic examined the cat/81 initialization separately from comparative strategy runs. Phase 6 adds offline checks for initialization, annotation, pool updates and discovery. Strategies, experiment execution, pilot timing and reporting remain pending.
+This is an expanded redevelopment of a 2023 university course project. The original implementation files were lost. The [project brief](docs/project_brief.md) separates confirmed course requirements from the new design. The [data module](src/al_discovery/data.py), [feature extractor](src/al_discovery/features.py) and [cache](src/al_discovery/cache.py) have offline tests. The Phase 4 Colab run generated and verified caches for 50,000 training and 10,000 test images. The Phase 5 [classifier](src/al_discovery/classifier.py) diagnostic examined the cat/81 initialization separately from comparative strategy runs. Phase 6 adds offline checks for initialization, all five acquisition strategies, annotation, pool updates and discovery. Experiment execution, pilot timing and reporting remain pending.
 
 ## Local development
 
@@ -118,9 +118,42 @@ print("Paired start", len(paired.labeled_indices), len(paired.unlabeled_indices)
 
 The first hit is at position 8, so the cumulative cost through the second batch is 10 annotations. After 20 rounds the state has 280 labeled and 49,720 unlabeled indices. The independent paired state retains 180 and 49,820. A full-budget miss has null hit fields and capped cost 100. An unfinished history without a hit has null capped cost and remains uncensored.
 
-Use one-dimensional integer NumPy arrays. Only initialization and the private training oracle need the complete training-label vector. Give strategies the eligible indices, revealed data and required generator, keeping the oracle and evaluation inputs separate. The state rejects repeat queries before contacting the stateless oracle. This interface relies on caller discipline and provides no security sandbox.
+Use one-dimensional integer NumPy arrays for indices. Only initialization and the private training oracle need the complete training-label vector. Keep labels, the oracle and evaluation inputs out of acquisition. The state rejects repeat queries before contacting the stateless oracle. This interface relies on caller discipline and provides no security sandbox.
 
-For future runs, call `sampling.acquisition_rng(seed, missing_class, strategy, purpose)` once per required purpose and reuse each generator across rounds. See the [stream identifiers](docs/experimental_protocol.md#random-streams) and [discovery definitions](docs/experimental_protocol.md#discovery-outcomes).
+## Acquisition strategies
+
+The [acquisition module](src/al_discovery/acquisition.py) returns one-dimensional arrays of original training IDs in selection order. Pass the batch unchanged to `state.acquire(batch, oracle)`. Create each generator once with `sampling.acquisition_rng(seed, missing_class, strategy, purpose)` outside selection and reuse it across rounds. See the [stream identifiers](docs/experimental_protocol.md#random-streams).
+
+| Strategy | API or score | Priority |
+| --- | --- | --- |
+| `random` | `select_random(pool_indices, batch_size, rng)` | Uniform draw order without replacement, using `random_acquisition` |
+| `least_confidence` | `least_confidence_scores(probabilities)` | Largest complement of the top probability |
+| `margin` | `margin_scores(probabilities)` | Smallest gap between the top two probabilities |
+| `entropy` | `entropy_scores(probabilities)` | Largest entropy in nats |
+| `k_center` | `KCenterSelector` | Largest squared distance to the nearest center, updated after each pick |
+
+For uncertainty, predict once on the current pool in its supplied order. Pass the resulting floating-point matrix (one row per ID, one column per observed class) to `select_uncertainty(pool_indices, probabilities, batch_size, strategy, rng)`. Use the strategy's own `tie_breaking` generator. A seeded permutation followed by stable sorting preserves distinct priorities and randomizes exact ties, including at the cutoff.
+
+For k-center, keep one selector per run. Supply only the frozen training feature matrix in original row order and keep it unchanged. The selector shares this array, including read-only memory maps.
+
+```python
+from al_discovery.acquisition import KCenterSelector
+from al_discovery.sampling import acquisition_rng
+
+ties = acquisition_rng(seed, missing_class, "k_center", "tie_breaking")
+selector = KCenterSelector(
+    train_features, state.labeled_indices, state.unlabeled_indices, ties
+)
+
+# One round with the existing state and training oracle
+batch = selector.propose(state.unlabeled_indices, state.batch_size)
+state.acquire(batch, oracle)
+selector.commit(state.labeled_indices, state.unlabeled_indices)
+```
+
+If annotation fails, skip `commit`. Calling `propose` again with the same pool and size returns the same batch without more draws. After success, `commit` checks both ordered ID vectors before publishing the new distances. A stale pool or mismatched transition raises an error. See the [acquisition rules](docs/experimental_protocol.md#acquisition-rules) and [discovery definitions](docs/experimental_protocol.md#discovery-outcomes).
+
+Run the synthetic k-center smoke test with `.venv/bin/python -m pytest -q tests/test_k_center.py -k incremental_smoke --durations=1`. It checks one initialization with 180 centers and 100 single-center updates on 1,024 × 32 synthetic features. Timing includes test instrumentation and serves only as a local development check.
 
 ## Planned repository layout
 
