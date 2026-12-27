@@ -31,4 +31,4 @@ Complete the tier selected from pilot timing, verify the scientific safeguards a
 
 ## Current status
 
-Phase 4 completed CIFAR-10 ingestion, frozen ResNet-18 extraction and persistent cache verification in Colab. Phase 5 adds a baseline classifier tested offline on synthetic embeddings. Real-feature classifier validation, acquisition and pilot timing remain pending. The [decision log](decision_log.md) lists open choices.
+Phase 4 completed CIFAR-10 ingestion, frozen ResNet-18 extraction and persistent cache verification in Colab. Phase 5 validated the baseline classifier and examined the cat/81 initialization in a separate diagnostic. Phase 6 adds paired initialization, independent random streams, simulated annotation, pool management and discovery accounting with synthetic tests. Acquisition strategies, experiment execution, pilot timing and analysis remain pending. The [decision log](decision_log.md) lists open choices.

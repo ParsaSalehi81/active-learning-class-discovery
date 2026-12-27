@@ -1,6 +1,6 @@
 # Active Learning for Missing-Class Discovery
 
-**Under development · Phase 5 · Baseline classifier**
+**Under development · Phase 6 · Active learning state and discovery accounting**
 
 How many images must we label before a classifier sees its first example of a missing class? This study will compare five acquisition strategies on CIFAR-10 using pretrained ResNet-18 representations. It will also measure how classification accuracy changes as the annotation budget grows.
 
@@ -16,11 +16,11 @@ Each run starts with 20 labeled images from each of nine classes. All 5,000 trai
 
 The strategies are uniform random sampling without replacement, least confidence, margin sampling, predictive entropy and greedy k-center. Each receives the same initial split within a class and seed pair, then acquires 20 batches of five labels. Acquisition continues after discovery. We will report both the first matching position and the cost of the full batch.
 
-The target is 150 runs across ten missing classes and three paired seeds. Pilot runtime will determine the feasible tier before anyone inspects comparative performance.
+The target is 150 runs across ten missing classes and paired seeds 81, 42 and 123. Pilot runtime with cat (ID 3) withheld and seed 81 will determine the feasible tier before anyone inspects comparative performance.
 
 ## Background and status
 
-This is an expanded redevelopment of a 2023 university course project. The original implementation files were lost. The [project brief](docs/project_brief.md) separates confirmed course requirements from the new design. The [data module](src/al_discovery/data.py), [feature extractor](src/al_discovery/features.py) and [cache](src/al_discovery/cache.py) have offline tests. The Phase 4 Colab run generated and verified caches for 50,000 training and 10,000 test images. The [classifier](src/al_discovery/classifier.py) has been tested on synthetic embeddings only. Acquisition, pilot timing and comparative experiments remain pending.
+This is an expanded redevelopment of a 2023 university course project. The original implementation files were lost. The [project brief](docs/project_brief.md) separates confirmed course requirements from the new design. The [data module](src/al_discovery/data.py), [feature extractor](src/al_discovery/features.py) and [cache](src/al_discovery/cache.py) have offline tests. The Phase 4 Colab run generated and verified caches for 50,000 training and 10,000 test images. The Phase 5 [classifier](src/al_discovery/classifier.py) diagnostic examined the cat/81 initialization separately from comparative strategy runs. Phase 6 adds offline checks for initialization, annotation, pool updates and discovery. Strategies, experiment execution, pilot timing and reporting remain pending.
 
 ## Local development
 
@@ -82,6 +82,45 @@ predictions = predict_labels(classifier, query_features)
 For N query rows, column j of the N × K matrix represents `class_ids[j]`. The initial nine IDs may have a gap. After a batch reveals even one example of the missing class, call `fit_classifier` on all expanded labeled rows to obtain ten columns. Representation alone does not guarantee correct predictions.
 
 The native scikit-learn estimator uses L-BFGS and fixed L2 regularization (`C=1.0`). Each fit starts from scratch. A convergence warning raises `RuntimeError`. See the [protocol](docs/experimental_protocol.md#representation-and-classifier) for validation tolerances and fitting details.
+
+## Active learning state
+
+This synthetic functional check uses cyclic labels and predetermined batches. The first 100 rows happen to be eligible in this fixture. Their order has no experimental significance.
+
+```python
+import numpy as np
+
+from al_discovery.discovery import discovery_outcome
+from al_discovery.oracle import AnnotationOracle
+from al_discovery.sampling import initial_partition
+from al_discovery.state import ActiveLearningState
+
+labels = np.arange(50_000) % 10
+start = initial_partition(labels, missing_class=3, seed=81)
+oracle = AnnotationOracle(labels)
+state = ActiveLearningState(start)
+paired = ActiveLearningState(start)
+print("Initial", len(state.labeled_indices), len(state.unlabeled_indices))
+
+state.acquire(np.array([9, 0, 1, 6, 2]), oracle)
+print("Batch", state.acquired_indices, state.acquired_labels)
+print("After one", len(state.labeled_indices), len(state.unlabeled_indices))
+state.acquire(np.array([5, 4, 3, 7, 8]), oracle)
+for batch in np.arange(10, 100).reshape(18, 5):
+    state.acquire(batch, oracle)
+    state.validate_invariants()
+
+print(discovery_outcome(state.acquired_labels, missing_class=3))
+print("Final", len(state.labeled_indices), len(state.unlabeled_indices))
+print("Rounds and annotations", state.completed_rounds, state.consumed_annotations)
+print("Paired start", len(paired.labeled_indices), len(paired.unlabeled_indices))
+```
+
+The first hit is at position 8, so the cumulative cost through the second batch is 10 annotations. After 20 rounds the state has 280 labeled and 49,720 unlabeled indices. The independent paired state retains 180 and 49,820. A full-budget miss has null hit fields and capped cost 100. An unfinished history without a hit has null capped cost and remains uncensored.
+
+Use one-dimensional integer NumPy arrays. Only initialization and the private training oracle need the complete training-label vector. Give strategies the eligible indices, revealed data and required generator, keeping the oracle and evaluation inputs separate. The state rejects repeat queries before contacting the stateless oracle. This interface relies on caller discipline and provides no security sandbox.
+
+For future runs, call `sampling.acquisition_rng(seed, missing_class, strategy, purpose)` once per required purpose and reuse each generator across rounds. See the [stream identifiers](docs/experimental_protocol.md#random-streams) and [discovery definitions](docs/experimental_protocol.md#discovery-outcomes).
 
 ## Planned repository layout
 
