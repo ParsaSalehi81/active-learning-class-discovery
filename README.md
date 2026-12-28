@@ -1,6 +1,6 @@
 # Active Learning for Missing-Class Discovery
 
-**Under development · Phase 9B · Statistical analysis implementation**
+**Under development · Phase 9G.2 · Extended numerical analysis**
 
 How many images must we label before a classifier sees its first example of a missing class? This study will compare five acquisition strategies on CIFAR-10 using pretrained ResNet-18 representations. It will also measure how classification accuracy changes as the annotation budget grows.
 
@@ -344,8 +344,10 @@ For complete records the audit checks the exact marker fields and file names, ma
 
 ## Statistical analysis
 
-Phase 9B implements the [paired analysis protocol](docs/experimental_protocol.md#statistical-analysis).
-Run the offline synthetic checks with `.venv/bin/python -m pytest -q tests/test_analysis.py`.
+Phase 9G.2 adds [descriptive extensions](docs/experimental_protocol.md#extended-descriptive-analysis)
+to the [paired analysis](docs/experimental_protocol.md#statistical-analysis).
+Run the offline synthetic checks with
+`.venv/bin/python -m pytest -q tests/test_analysis.py tests/test_extended_analysis.py`.
 
 For a later analysis of the extracted Phase 8D backup, point `--input-dir`
 at the primary study directory containing `manifest.json`, `runs/` and
@@ -354,7 +356,7 @@ with no active writer. Choose a new output directory outside the evidence.
 
 ```sh
 .venv/bin/python scripts/analyze_study.py --config configs/analysis.yaml \
-  --input-dir "$PRIMARY_STUDY_DIR" --output-dir results/local/phase9b
+  --input-dir "$PRIMARY_STUDY_DIR" --output-dir results/local/phase9g2
 ```
 
 The [configuration](configs/analysis.yaml) assumes the supplied base commit
@@ -374,12 +376,20 @@ or verify predictions. A mismatch stops analysis.
 | `paired_effects.csv` | 88 strategy-minus-random estimates with percentile intervals and relative improvements |
 | `leave_one_seed_out.csv` | 880 estimates identifying the omitted seed |
 | `learning_curves.csv`, `discovery_curves.csv` | 1,155 rows each across budgets 0–100 by five, overall and by class |
+| `exploratory_associations.csv` | 90 correlations across five strategies, two predictors, three outcomes and three methods. Undefined correlations are blank. |
+| `leave_one_class_out.csv` | 80 contrasts over 90 matched pairs each, with both unsuccessful rates |
+| `acquisition_curves.csv` | 1,155 cumulative missing-class count summaries overall and by class |
+| `runtime_decomposition.csv` | 500 runs with measured times, residual bookkeeping and wall seconds |
+| `runtime_efficiency.csv` | Five strategy summaries with aggregate shares and comparisons to random |
+| `pareto_membership.csv` | 15 descriptive comparisons of mean runtime with one outcome at a time |
 | `manifest.json` | Input identities, analysis source hashes, settings, versions, bootstrap provenance, output row counts and checksums |
 
 The value `all` pools the ten fixed classes. Blank observed costs denote
 censoring. Percentage points apply only to nAULC contrasts. A blank relative
 improvement indicates a zero random mean. Require the final manifest for
-a complete export. PNG and PDF figures are deferred.
+a complete export. These CSVs are numerical inputs for later reporting.
+Figure generation, publication tables and independent verification of
+research results remain pending.
 
 ## Planned repository layout
 
