@@ -78,14 +78,14 @@ These decisions govern the expanded study. The [project brief](project_brief.md)
 | D072 | Report class-specific results and leave-one-seed-out sensitivity. | Approved | Assess heterogeneity and dependence on individual matched seeds. |
 | D073 | Produce publication-quality CSV, PNG and PDF outputs. | Approved | Phase 9B supplies reproducible tables. Figures follow separately. |
 | D074 | Implement analysis in tested reusable modules with thin scripts. | Approved | Keep computation independent of the command line and of experimental execution. |
-| D075 | Produce eight primary figures and supplementary figures. | Approved, pending | Separate the main comparisons from supporting detail. |
-| D076 | Use consistent Matplotlib publication styling. | Approved, pending | Keep visual encodings comparable across figures. |
-| D077 | Export 300 DPI PNG and vector PDF figures. | Approved, pending | Support raster and scalable reproduction. |
+| D075 | Produce eight primary figures and supplementary figures. | Approved, primary implemented in 9G.3, supplementary pending | Separate the main comparisons from supporting detail. |
+| D076 | Use consistent Matplotlib publication styling. | Approved, implemented in 9G.3 | Keep visual encodings comparable across figures. |
+| D077 | Export 300 DPI PNG and vector PDF figures. | Approved, implemented in 9G.3 | Support raster and scalable reproduction. |
 | D078 | Estimate pooled within-class centered correlations with discovered-only and rank-based sensitivities. | Approved, implemented in 9G.2 | Describe associations within fixed classes and examine sensitivity to censoring and ranks. |
 | D079 | Omit each missing class in turn for both primary contrasts. | Approved, implemented in 9G.2 | Measure the influence of each class while retaining all matched seeds. |
 | D080 | Decompose recorded runtime and calculate descriptive Pareto frontiers. | Approved, implemented in 9G.2 | Compare computation with each outcome without claiming statistical superiority. |
-| D081 | Render six publication-ready research tables. | Approved, pending | Present selected numerical results consistently. |
-| D082 | Automate visualization with source provenance. | Approved, pending | Trace each figure to its inputs and implementation. |
+| D081 | Render six publication-ready research tables. | Approved, implemented in 9G.3 | Present selected numerical results consistently. |
+| D082 | Automate visualization with source provenance. | Approved, implemented in 9G.3 | Trace each figure to its inputs and implementation. |
 | D083 | Publish curated outputs and exclude raw evidence. | Approved, pending | Keep the publication distinct from the underlying study archive. |
 | D084 | Independently verify numerical results before publication. | Approved, pending | Check the actual results separately from synthetic implementation tests. |
 
@@ -126,6 +126,14 @@ The preceding phase notes describe status at their respective handoffs.
 See the [validation history](validation_summary.md) for supplied evidence,
 the [runtime specification](reproducibility.md) and the [operational gate](production_readiness.md).
 The final source freeze and real Colab preflight remain pending.
+
+## Phase 9G.3 publication status
+
+The numerical pipeline passed independent validation according to the
+phase handoff. The [publication workflow](../README.md#publication-figures-and-tables)
+was tested and visually reviewed on synthetic inputs. Independent verification
+of the production results, production visual review and public release
+remain pending. No comparative findings follow from synthetic previews.
 
 ## Unresolved decisions
 
