@@ -1,6 +1,6 @@
 # Active Learning for Missing-Class Discovery
 
-**Under development · Phase 7E.1 · Production preflight implementation**
+**Under development · Phase 9B · Statistical analysis implementation**
 
 How many images must we label before a classifier sees its first example of a missing class? This study will compare five acquisition strategies on CIFAR-10 using pretrained ResNet-18 representations. It will also measure how classification accuracy changes as the annotation budget grows.
 
@@ -22,7 +22,7 @@ The primary outcomes are completed-batch discovery cost capped at 100 labels, al
 
 ## Background and status
 
-This is an expanded redevelopment of a 2023 university course project. The original implementation files were lost. The [project brief](docs/project_brief.md) separates confirmed course requirements from the new design. The [data module](src/al_discovery/data.py), [feature extractor](src/al_discovery/features.py) and [cache](src/al_discovery/cache.py) have offline tests. The Phase 4 Colab run generated and verified caches for 50,000 training and 10,000 test images. The Phase 5 [classifier](src/al_discovery/classifier.py) diagnostic examined the cat/81 initialization separately from comparative strategy runs. Phase 6 adds offline checks for initialization, all five acquisition strategies, annotation, pool updates and discovery. Synthetic tests cover the single-run engine, JSON validation and [study runner](#persistent-studies), including interruption, recovery and CSV export. Real pilot timing, primary execution and paired bootstrap analysis remain pending.
+This is an expanded redevelopment of a 2023 university course project. The original implementation files were lost. The [project brief](docs/project_brief.md) separates confirmed course requirements from the new design. The [data module](src/al_discovery/data.py), [feature extractor](src/al_discovery/features.py) and [cache](src/al_discovery/cache.py) have offline tests. The Phase 4 Colab run generated and verified caches for 50,000 training and 10,000 test images. The Phase 5 [classifier](src/al_discovery/classifier.py) diagnostic examined the cat/81 initialization separately from comparative strategy runs. Phase 6 adds offline checks for initialization, all five acquisition strategies, annotation, pool updates and discovery. Synthetic tests cover the single-run engine, JSON validation and [study runner](#persistent-studies), including interruption, recovery and CSV export. Phase 9B adds [statistical analysis](#statistical-analysis) with synthetic validation. This implementation reports no comparative results.
 
 ## Local development
 
@@ -37,8 +37,8 @@ python3.13 -m venv .venv
 ## Production preflight
 
 The [validation summary](docs/validation_summary.md) records the supplied
-Phase 7A–7D evidence. **Real Colab preflight is pending. Neither comparative
-study has run.** Inspect the development environment offline without a cache
+Phase 7A–7D evidence. The Phase 7E.1 checklist describes the gate for
+comparative execution. Inspect the development environment offline without a cache
 or storage writes.
 
 ```sh
@@ -341,6 +341,45 @@ Run `validate` before using the exported tables. It checks the stored manifest's
 For complete records the audit checks the exact marker fields and file names, manifest identity, regular files and CSV digests. It compares both tables byte for byte with fresh in-memory exports, including headers, unique keys, row order, counts and values. A `SummaryError` leaves suspect files in place for inspection. Regeneration moves damaged or partial sets into `summaries/invalid-*/` before publishing replacements. Neither operation fits classifiers. Stored manifest or run corruption raises `IntegrityError` and withdraws misleading final summaries. Resolve that corruption before regenerating.
 
 **Use one writer per study**, including audits and exports. The POSIX advisory lock releases when the process exits. Leave its file in place. Never operate on the same study from two mounts or runtimes. Mounted Google Drive may delay visibility or synchronization and may lack reliable cross-host locks, atomic rename or durable sync. Test lock contention, interruption, remount and validation on disposable synthetic data there before production. Keep separate verified backups. Digests detect accidental changes but cannot authenticate rewritten data and hashes.
+
+## Statistical analysis
+
+Phase 9B implements the [paired analysis protocol](docs/experimental_protocol.md#statistical-analysis).
+Run the offline synthetic checks with `.venv/bin/python -m pytest -q tests/test_analysis.py`.
+
+For a later analysis of the extracted Phase 8D backup, point `--input-dir`
+at the primary study directory containing `manifest.json`, `runs/` and
+`summaries/{complete.json,runs.csv,checkpoints.csv}`. Use an immutable copy
+with no active writer. Choose a new output directory outside the evidence.
+
+```sh
+.venv/bin/python scripts/analyze_study.py --config configs/analysis.yaml \
+  --input-dir "$PRIMARY_STUDY_DIR" --output-dir results/local/phase9b
+```
+
+The [configuration](configs/analysis.yaml) assumes the supplied base commit
+`dfcb6ee` is the frozen experiment source. The loader checks the extraction
+commit and metadata checksum from the [production profile](configs/production_environment.yaml)
+using the cache writer's JSON format and key order preserved in run records.
+It verifies the study manifest, sealed records, paired starts and all 10,500
+checkpoints, then compares both CSVs byte for byte with in-memory exports.
+It never repairs evidence or opens the feature cache. These checks cannot
+independently authenticate the backup, regenerate splits from original labels
+or verify predictions. A mismatch stops analysis.
+
+| Output | Contents |
+| --- | --- |
+| `strategy_summary.csv`, `class_summary.csv` | Five overall and 50 class-specific summaries including unsuccessful discoveries |
+| `paired_runs.csv` | 500 records with matched random IDs, split IDs, observed and capped outcomes and primary differences |
+| `paired_effects.csv` | 88 strategy-minus-random estimates with percentile intervals and relative improvements |
+| `leave_one_seed_out.csv` | 880 estimates identifying the omitted seed |
+| `learning_curves.csv`, `discovery_curves.csv` | 1,155 rows each across budgets 0–100 by five, overall and by class |
+| `manifest.json` | Input identities, analysis source hashes, settings, versions, bootstrap provenance, output row counts and checksums |
+
+The value `all` pools the ten fixed classes. Blank observed costs denote
+censoring. Percentage points apply only to nAULC contrasts. A blank relative
+improvement indicates a zero random mean. Require the final manifest for
+a complete export. PNG and PDF figures are deferred.
 
 ## Planned repository layout
 

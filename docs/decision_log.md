@@ -69,6 +69,15 @@ These decisions govern the expanded study. The [project brief](project_brief.md)
 | D063 | Require production preflight before pilot and primary execution. | Approved | Detect incompatible inputs before comparative fitting. |
 | D064 | Preserve validation evidence and document its provenance in the repository. | Approved | Distinguish externally retained observations from reproducible local checks. |
 | D065 | Freeze reviewed experimental source and scientific configuration before comparative execution. | Approved | Bind both studies to reviewed inputs independent of the extraction commit. |
+| D066 | Fix the PCG64 bootstrap master seed at 81009. | Approved | Reproduce one shared matrix of seed draws independently of acquisition and validation. |
+| D067 | Report signed paired differences in absolute units and meaningful relative improvements. | Approved | Keep the direction visible and compare with the matching aggregate random mean. Leave ratios undefined for a zero denominator. |
+| D068 | Use effect estimates and 95% confidence intervals for principal inference. | Approved | Communicate magnitude and uncertainty without significance labels or further tests. |
+| D069 | Report capped discovery cost with mean, sample SD, median and IQR. | Approved | Show spread and asymmetry alongside unsuccessful counts and rates. |
+| D070 | Report discovery probability at all 21 annotation checkpoints. | Approved | Include zero, final-batch discoveries and all censored runs in the accounting. |
+| D071 | Treat discovery and classification relationships as descriptive. | Approved | Their association alone cannot establish causation. |
+| D072 | Report class-specific results and leave-one-seed-out sensitivity. | Approved | Assess heterogeneity and dependence on individual matched seeds. |
+| D073 | Produce publication-quality CSV, PNG and PDF outputs. | Approved | Phase 9B supplies reproducible tables. Figures follow separately. |
+| D074 | Implement analysis in tested reusable modules with thin scripts. | Approved | Keep computation independent of the command line and of experimental execution. |
 
 ## Implementation of D015 and D016
 

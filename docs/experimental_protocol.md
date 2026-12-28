@@ -161,7 +161,51 @@ One run is one strategy for one missing class and one seed. Execute the followin
 
 The Phase 5 cat/81 diagnostic was separate from both. Keep pilot and primary records separate even for identical settings. D033 supersedes the earlier runtime-selected tiers and three- and five-seed targets. Pilot timing informs compute planning only. Never use test performance to tune settings, select strategies or change coverage.
 
-For each outcome, subtract random from the strategy within each class and seed pair. Report class-specific comparisons and the mean paired difference over the fixed design. During analysis, construct 95% percentile bootstrap intervals from 10,000 replications. In each replication draw ten seed blocks with replacement, using the same selected seeds across all ten fixed classes and strategies. Take the 2.5th and 97.5th percentiles. Implementation is deferred to analysis.
+### Statistical analysis
+
+[D034–D036 and D066–D074](decision_log.md) govern the two primary outcomes.
+Compare each nonrandom strategy with random within every missing-class and
+seed pair. Average the signed differences over ten seeds per class and
+over all 100 pairs overall. A negative cost difference saves annotations.
+A positive nAULC difference improves accuracy area. Multiply nAULC differences
+and interval limits by 100 for percentage points.
+
+For [the fixed analysis settings](../configs/analysis.yaml), generate one
+matrix of indices into the primary seed order above.
+
+```python
+indices = np.random.Generator(np.random.PCG64(81009)).integers(
+    0, 10, size=(10000, 10), dtype=np.int64
+)
+```
+
+Each row selects ten seeds with replacement. Share every draw across all
+strategies, outcomes and fixed classes. For an overall replicate, average
+the ten class differences within each seed, then average the selected
+seed means with multiplicity. For a class replicate, use its own vector
+of ten paired differences. Use linear quantiles at 0.025 and 0.975 for
+95% percentile intervals. These paired effects and intervals are the
+principal inference. Do not resample classes or individual runs, assign
+significance labels or add hypothesis tests.
+
+For relative improvement, divide the mean paired difference by the random
+mean for the same subset and multiply by 100. Reverse the sign for cost
+so that improvement is positive for both outcomes. Leave the field blank
+for a zero denominator. As a sensitivity check, omit each seed in turn
+across all classes and strategies and re-estimate the effects over the
+remaining 90 pairs overall and nine per class.
+
+Summarize each strategy overall and by class. Report sample size, mean,
+sample SD (denominator $n-1$), median, linear quartiles and IQR (Q3 minus Q1)
+for capped cost, nAULC, final accuracy, final missing-class recall, final
+macro F1 and wall seconds. Include unsuccessful counts and rates. At each
+of the 21 budgets report empirical discovery probability and classification
+means and sample SDs. Keep censored runs in every denominator and leave
+unobserved discovery values blank. Retain the paired identifiers for
+descriptive study of discovery and classification. Such associations
+cannot establish a causal effect. Uncertainty reflects only ten sampled
+seed blocks with fixed classes, simulated annotation and one representation
+on one dataset.
 
 ## Production entry requirements
 
@@ -200,7 +244,7 @@ Require the same manifest, including Python, NumPy, SciPy, scikit-learn, threadp
 
 Reconstruct each stored record through schema 1 validation and verify its filename, unique scheduled identity, configuration, environment, regenerated initial indices and revealed labels. Compare every acquired label with the original training row. Compare paired accuracy, macro F1 and missing-class recall at round zero with absolute tolerance 1e-12 and zero relative tolerance. These checks operate outside acquisition. They do not replay classifier fits or prove that every stored prediction was correct.
 
-Keep technical failures and interruptions separate from completed misses. Preserve the evidence on any integrity error. Rebuild summaries in schedule and round order only after all expected records pass. Use study type, study ID and run ID as the run key and append round number for evaluation rows. Keep missing discovery values blank and report both indicators so a hit at annotation 100 remains distinguishable from a censored miss. Bootstrap analysis remains deferred.
+Keep technical failures and interruptions separate from completed misses. Preserve the evidence on any integrity error. Rebuild summaries in schedule and round order only after all expected records pass. Use study type, study ID and run ID as the run key and append round number for evaluation rows. Keep missing discovery values blank and report both indicators so a hit at annotation 100 remains distinguishable from a censored miss. Use only complete, validated primary evidence for [statistical analysis](#statistical-analysis).
 
 ## Random baseline validation
 
