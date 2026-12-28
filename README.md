@@ -1,6 +1,6 @@
 # Active Learning for Missing-Class Discovery
 
-**Under development · Phase 7A · Random baseline validation**
+**Under development · Phase 7B · Scientific integrity audit**
 
 How many images must we label before a classifier sees its first example of a missing class? This study will compare five acquisition strategies on CIFAR-10 using pretrained ResNet-18 representations. It will also measure how classification accuracy changes as the annotation budget grows.
 
@@ -34,9 +34,19 @@ python3.13 -m venv .venv
 .venv/bin/python -m pytest
 ```
 
+## Scientific integrity audit
+
+The [Phase 7B audit](docs/scientific_integrity_audit.md) checks all five strategies with real classifier fits on synthetic data. It reconstructs all 20 batches and 21 evaluations, tests hidden-label and held-out interventions, and repeats runs in reverse order. Run the focused checks offline from the repository root.
+
+```sh
+.venv/bin/python -m pytest -q tests/integrity
+```
+
+[Decisions D049–D053](docs/decision_log.md) require passing scientific integrity checks before comparative production execution. Keep failures for investigation. Real-data integration validation belongs to Phase 7C. These tests provide no comparative performance estimates.
+
 ## Random baseline validation
 
-Phase 7A implements [D043–D048](docs/decision_log.md) with an [exact mathematical reference and two simulations](docs/experimental_protocol.md#random-baseline-validation). Formal validation is pending. The diagnostic uses synthetic IDs only and stays separate from the pilot and primary study.
+Phase 7A implements [D043–D048](docs/decision_log.md) with an [exact mathematical reference and two simulations](docs/experimental_protocol.md#random-baseline-validation). The Phase 7B handoff reports formal validation complete. The diagnostic uses synthetic IDs only and stays separate from the pilot and primary study.
 
 The [strict YAML](configs/random_validation.yaml) fixes 49,820 candidates, 5,000 targets, batches of five, 100 annotations, 10,000 production sampler replications, 1,000,000 negative hypergeometric draws, seed 81007 and family-wise alpha 0.01. No CLI overrides or reduced counts are available. Only Python tests use `SyntheticConfig`.
 
@@ -54,10 +64,10 @@ Run the offline software checks with small simulations and temporary directories
 .venv/bin/python -m pytest -q tests/test_random_validation.py tests/test_random_evidence.py
 ```
 
-For future formal execution use a clean Git checkout for `src/`, `scripts/` and `pyproject.toml` so the source SHA identifies the code. Supply a dedicated output root and an unused ID starting with an ASCII letter or digit, followed by letters, digits, underscores or hyphens (80 characters total at most).
+For formal execution use a clean Git checkout for `src/`, `scripts/` and `pyproject.toml` so the source SHA identifies the code. Supply a dedicated output root and an unused ID starting with an ASCII letter or digit, followed by letters, digits, underscores or hyphens (80 characters total at most).
 
 ```sh
-# Future formal execution only
+# Formal execution only
 .venv/bin/python scripts/validate_random_baseline.py run \
   --config configs/random_validation.yaml \
   --output-root results/local/random-validation --validation-id baseline-01

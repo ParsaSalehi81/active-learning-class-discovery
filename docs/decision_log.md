@@ -52,6 +52,11 @@ These decisions govern the expanded study. The [project brief](project_brief.md)
 | D046 | Use two-sided exact binomial tests with family-wise alpha 0.01 and Bonferroni correction across both methods and 20 nonzero checkpoints each. Review raw p ≤ 0.00025. | Approved | Control family-wise error across all 40 tests despite dependence between checkpoints. |
 | D047 | Preserve the validation configuration, numerical evidence, environment and diagnostic figures separately from comparative studies. | Approved | Enable independent reconstruction and keep diagnostic replications outside research coverage. |
 | D048 | Investigate discrepancies without changing the approved seeds, sizes, thresholds or methods to obtain a pass. | Approved | Preserve adverse evidence and the interpretation of the prespecified tests. |
+| D049 | Audit all five acquisition strategies independently through 20 synthetic acquisition rounds each. | Approved | Exercise the real engine and classifier across the entire budget, including rounds after discovery. |
+| D050 | Use controlled hidden-label and held-out-data interventions at multiple checkpoints. | Approved | Detect decisions that depend on information unavailable to the learner. |
+| D051 | Independently reconstruct learner transitions, discovery accounting and evaluation metrics. | Approved | Avoid circular agreement between a result and its production validator. |
+| D052 | Require exact discrete identities, histories, counts and outcomes. Justify precision-aware tolerances for floating-point quantities. | Approved | Allow numerical rounding while preserving selection order and censoring distinctions. |
+| D053 | Require all scientific integrity checks to pass before comparative production execution. | Approved | Investigate failures and preserve adverse evidence before running comparisons. |
 
 ## Implementation of D015 and D016
 
@@ -77,7 +82,11 @@ These are persistence and validation details for the approved design. Synthetic 
 
 ## Phase 7A implementation of D043–D048
 
-The [independent diagnostic](experimental_protocol.md#random-baseline-validation) implements D038. Its early stopping rule applies only to first discovery. The comparative engine still spends all 100 labels. Exact calculations and small synthetic software checks are separate from formal execution, which remains pending.
+The [independent diagnostic](experimental_protocol.md#random-baseline-validation) implements D038. Its early stopping rule applies only to first discovery. The comparative engine still spends all 100 labels. Formal validation was pending at implementation. The Phase 7B handoff reports it complete. Phase 7B does not rerun or assess the formal simulation evidence.
+
+## Phase 7B implementation of D049–D053
+
+The [scientific integrity audit](scientific_integrity_audit.md) uses test-only observers, independent calculations and matched synthetic interventions. D053 is a review requirement before comparative execution. The audit changes no production controls or study parameters. Real-data integration checks remain deferred to Phase 7C.
 
 ## Unresolved decisions
 

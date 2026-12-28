@@ -225,3 +225,13 @@ At each $b=5,10,\ldots,100$ test the integer discovery count against $\mathrm{Bi
 Report signed empirical minus theoretical differences, absolute differences and probability Monte Carlo standard errors $\sqrt{F(b)S(b)/n}$. Compute empirical survival from survivor counts. For capped cost report the mean, sample standard deviation $s$ (denominator $n-1$), its mean's Monte Carlo standard error $s/\sqrt{n}$, the theoretical mean and their difference, alongside unsuccessful counts and rates. These descriptive measures add no acceptance criteria.
 
 A flagged test calls for investigation. Chance can produce a discrepancy even with a correct implementation. A consistent result cannot rule out small or untested defects, particularly in the sparse tail. Preserve the [complete diagnostic evidence](../README.md#random-baseline-validation) and investigate accounting, parameterization, streams and software versions. Do not select another seed, alter the design or repeat until the checks pass. Distinguish statistical review from mathematical, invariant and technical failures. Neither simulation method supplies independent comparative study runs.
+
+## Scientific integrity audit
+
+D049–D053 require an [independent offline audit](scientific_integrity_audit.md) before comparative production execution. Run all five strategies for 20 rounds on paired synthetic inputs. Observe the actual fits, predictions, selections and annotations. Independently reconstruct membership, rankings, first hits, censoring, all checkpoint metrics and normalized area. Repeat in reverse strategy order in the same numerical environment.
+
+Change hidden labels while preserving initialization and all replies through each tested checkpoint. Require the same ordered selections through the next query. Vary held-out labels and features separately throughout complete runs. Require identical training trajectories and acquisition stream consumption even when evaluation changes.
+
+Require exact discrete agreement. Use zero relative tolerance and absolute tolerances of 1e-12 for float64 scores, probability reconstruction, classification metrics and area, and 5e-14 for float64 squared distances on these synthetic unit vectors. Keep the existing embedding and probability validity checks. Never use a tolerance to create a tie. The audit documents separation checks and numerical rationale.
+
+All scientific integrity checks must pass before comparative production execution. Preserve and investigate failures. Phase 7C real-data integration validation remains separate.
