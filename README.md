@@ -1,6 +1,6 @@
 # Active Learning for Missing-Class Discovery
 
-**Under development · Phase 6D · Study execution and recovery**
+**Under development · Phase 7A · Random baseline validation**
 
 How many images must we label before a classifier sees its first example of a missing class? This study will compare five acquisition strategies on CIFAR-10 using pretrained ResNet-18 representations. It will also measure how classification accuracy changes as the annotation budget grows.
 
@@ -33,6 +33,49 @@ python3.13 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
 .venv/bin/python -m pytest
 ```
+
+## Random baseline validation
+
+Phase 7A implements [D043–D048](docs/decision_log.md) with an [exact mathematical reference and two simulations](docs/experimental_protocol.md#random-baseline-validation). Formal validation is pending. The diagnostic uses synthetic IDs only and stays separate from the pilot and primary study.
+
+The [strict YAML](configs/random_validation.yaml) fixes 49,820 candidates, 5,000 targets, batches of five, 100 annotations, 10,000 production sampler replications, 1,000,000 negative hypergeometric draws, seed 81007 and family-wise alpha 0.01. No CLI overrides or reduced counts are available. Only Python tests use `SyntheticConfig`.
+
+Inspect the design offline. These commands start no simulations and write no evidence.
+
+```sh
+.venv/bin/python scripts/validate_random_baseline.py --help
+.venv/bin/python scripts/validate_random_baseline.py check-config --config configs/random_validation.yaml
+.venv/bin/python scripts/validate_random_baseline.py dry-run --config configs/random_validation.yaml
+```
+
+Run the offline software checks with small simulations and temporary directories.
+
+```sh
+.venv/bin/python -m pytest -q tests/test_random_validation.py tests/test_random_evidence.py
+```
+
+For future formal execution use a clean Git checkout for `src/`, `scripts/` and `pyproject.toml` so the source SHA identifies the code. Supply a dedicated output root and an unused ID starting with an ASCII letter or digit, followed by letters, digits, underscores or hyphens (80 characters total at most).
+
+```sh
+# Future formal execution only
+.venv/bin/python scripts/validate_random_baseline.py run \
+  --config configs/random_validation.yaml \
+  --output-root results/local/random-validation --validation-id baseline-01
+```
+
+The writer reserves a new `<output-root>/<validation-id>/` directory and publishes each file through a temporary sibling. Existing IDs cannot be overwritten.
+
+| File | Contents |
+| --- | --- |
+| `manifest.json` | Schema 1, ID, UTC time, Git commit, effective settings and SHA-256 digest, environment, methods, PCG64 keys, criteria, elapsed seconds and status |
+| `results.json` | Mathematical audit, per-method first-hit counts, censored counts, checkpoint tables, capped-cost and miss summaries |
+| `discovery_curve.csv` | One row per method and completed budget including zero, with counts, probabilities, errors, Monte Carlo standard errors, raw and adjusted p-values and status |
+| `validation_report.md` | Numerical overview and any flagged budgets |
+| `figures/` | Discovery, signed deviations and log survival in 300 DPI PNG and vector PDF. Zero survival is explicitly omitted from the log scale. |
+
+In each method's `hits.counts`, element zero counts position one. Sum the first b elements for discoveries by b. Each row's `new_discoveries` counts first hits in that batch. For these hits, `round_number` and `budget` give the discovery round and observed cost. Add `hits.censored` misses at the full cap. Keep misses in every denominator. Undefined quantities use JSON null and blank CSV cells.
+
+Exit 0 means successful inspection or statistical consistency. Exit 2 indicates invalid configuration or usage. Exit 3 flags a statistical discrepancy for review after writing all outputs. Exit 4 indicates a deterministic mathematical failure and 5 an implementation invariant failure. Technical errors exit 1 and interruptions exit 130. Inspect the manifest and preserve partial evidence on failure. Abrupt termination may leave no manifest. A discrepancy alone cannot establish a bug. Do not change settings or rerun to obtain a pass.
 
 ## Frozen feature extraction
 

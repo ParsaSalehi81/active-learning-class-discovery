@@ -1,0 +1,8 @@
+population_size: 49820
+missing_count: 5000
+batch_size: 5
+annotation_budget: 100
+production_simulations: 10000
+reference_simulations: 1000000
+master_seed: 81007
+familywise_alpha: 0.01
