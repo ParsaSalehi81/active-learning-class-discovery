@@ -46,6 +46,12 @@ These decisions govern the expanded study. The [project brief](project_brief.md)
 | D040 | Persist and validate a checkpoint after each completed experimental run. | Approved | Support recovery without counting partial or corrupt results. Persistence and recovery belong to the study runner. |
 | D041 | Time all five strategies with cat (ID 3), seed 81 and 100 additional annotations each in a separate computational pilot. | Approved | Expand D032 into a fixed timing exercise outside the primary 500 runs. |
 | D042 | Validate all [record invariants](experimental_protocol.md#validation-and-reporting) on completion and reconstruction. | Approved | Detect inconsistent histories, summaries, metrics and timings before analysis. |
+| D043 | Run 10,000 independent first-discovery simulations through the production `select_random()` function. | Approved | Exercise the actual ordered sampler, eligibility updates and discovery accounting required by D038. |
+| D044 | Run 1,000,000 independent negative hypergeometric simulations. | Approved | Check the same first-hit law through a separate distribution implementation with lower Monte Carlo error. |
+| D045 | Use validation master seed 81007 and separate reproducible random streams. | Approved | Isolate methods and replications from execution order and study randomness. |
+| D046 | Use two-sided exact binomial tests with family-wise alpha 0.01 and Bonferroni correction across both methods and 20 nonzero checkpoints each. Review raw p ≤ 0.00025. | Approved | Control family-wise error across all 40 tests despite dependence between checkpoints. |
+| D047 | Preserve the validation configuration, numerical evidence, environment and diagnostic figures separately from comparative studies. | Approved | Enable independent reconstruction and keep diagnostic replications outside research coverage. |
+| D048 | Investigate discrepancies without changing the approved seeds, sizes, thresholds or methods to obtain a pass. | Approved | Preserve adverse evidence and the interpretation of the prespecified tests. |
 
 ## Implementation of D015 and D016
 
@@ -68,6 +74,10 @@ The earlier runtime-dependent plan considered 45, 150 or 250 comparative runs. D
 The [runner](../README.md#persistent-studies) executes the fixed schedule sequentially through the existing engine. A versioned manifest records effective settings, source identities, schedule and numerical environment. Each completed JSON record is published and checked independently. Resume verifies the entire stored subset against the manifest and trusted training rows before executing any missing runs. Derived tables require complete coverage. Progress, diagnostics and CSVs never establish completion.
 
 These are persistence and validation details for the approved design. Synthetic recovery tests provide no evidence about discovery, classification performance or real pilot runtime. Colab and mounted Drive behavior still require verification.
+
+## Phase 7A implementation of D043–D048
+
+The [independent diagnostic](experimental_protocol.md#random-baseline-validation) implements D038. Its early stopping rule applies only to first discovery. The comparative engine still spends all 100 labels. Exact calculations and small synthetic software checks are separate from formal execution, which remains pending.
 
 ## Unresolved decisions
 

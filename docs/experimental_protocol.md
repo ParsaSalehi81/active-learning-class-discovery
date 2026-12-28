@@ -192,3 +192,36 @@ Require the same manifest, including Python, NumPy, SciPy, scikit-learn, threadp
 Reconstruct each stored record through schema 1 validation and verify its filename, unique scheduled identity, configuration, environment, regenerated initial indices and revealed labels. Compare every acquired label with the original training row. Compare paired accuracy, macro F1 and missing-class recall at round zero with absolute tolerance 1e-12 and zero relative tolerance. These checks operate outside acquisition. They do not replay classifier fits or prove that every stored prediction was correct.
 
 Keep technical failures and interruptions separate from completed misses. Preserve the evidence on any integrity error. Rebuild summaries in schedule and round order only after all expected records pass. Use study type, study ID and run ID as the run key and append round number for evaluation rows. Keep missing discovery values blank and report both indicators so a hit at annotation 100 remains distinguishable from a censored miss. Bootstrap analysis remains deferred.
+
+## Random baseline validation
+
+D043–D048 specify a separate first-discovery diagnostic for D038. The [approved configuration](../configs/random_validation.yaml) fixes $N=49{,}820$, $M=5{,}000$, $q=5$ and $B=100$. No images, features, classifier fits or test data enter this diagnostic.
+
+### Exact audit
+
+Of the $\binom{N}{b}$ equally likely subsets of the first $b$ draws, $\binom{N-M}{b}$ contain no target. The exact reference therefore uses
+
+$$
+S(b)=\frac{\binom{N-M}{b}}{\binom{N}{b}},\qquad F(b)=1-S(b).
+$$
+
+Compute both as rational numbers before conversion to floating point. Survival is one at zero draws and zero once $b>N-M$. Compare the production CDF at **every integer** from 0 to 100, checking its range, boundaries, monotonicity and maximum absolute error of at most $10^{-12}$. Compare the production expected capped cost with the exact survival sum to absolute error at most $10^{-10}$.
+
+The [random-ordering argument](#theoretical-random-baseline) gives an expected uncapped position of approximately 9.96220756. The expected capped completed-batch cost is approximately 12.17240487. The theoretical probability of a miss at 100 is approximately 0.00002523436426. This implies about 0.25234 and 25.23436 expected misses at the two simulation sizes. These values are analytical expectations. A mean over observed hits would exclude the censored tail.
+
+### Simulation and accounting
+
+Use NumPy `Generator(PCG64(SeedSequence(81007, spawn_key=key)))` with fixed keys. No other validation randomness is needed.
+
+1. For 10,000 independent replications, key `(1, i)` starts replication $i$ (zero-based). Reset the ascending pool to IDs 0 through 49,819. Pass only eligible original IDs, batch size and the continuing generator to `select_random`. Verify five distinct eligible IDs. Only after selection, map IDs below 5,000 to binary target label 1 and the rest to 0. Remove each selected batch, retaining draw order for the history. Check all fields of `discovery_outcome` against independent label and batch accounting at each round.
+2. With key `(2,)`, draw 1,000,000 independent values from SciPy `nhypergeom.rvs(M=49820, n=44820, r=1, ...)`. SciPy's `M` is the full population and `n` counts non-targets. Its variate $K$ counts non-targets before the first target. Thus $T=K+1$ and $P(K=k)=\binom{N-k-1}{M-1}/\binom{N}{M}$, since the remaining targets occupy later positions. This agrees with $S(k)-S(k+1)$. The small fixture enumerates all 45 possible target placements among ten positions.
+
+For both methods a hit at $T\le B$ is observed in round $\lceil T/q\rceil$ and charged that entire batch. A miss has no observed position, round or cost, and contributes $B$ to capped cost. The first revealing batch fixes all later discovery indicators, so the sampler can stop after that batch. An early hit leaves `completed=false`. Do not construct experimental run records. Comparative experiments continue through the full budget to measure learning curves.
+
+### Statistical review
+
+At each $b=5,10,\ldots,100$ test the integer discovery count against $\mathrm{Binomial}(n,F(b))$ using SciPy's two-sided exact `binomtest`, where $n$ includes **all** replications of that method. Include zero in deterministic checks and curves with null p-values. Record raw and adjusted $\min(1,40p_{\rm raw})$ values. Review any raw value at or below $0.01/40=0.00025$. Bonferroni controls the family-wise error across both methods even though cumulative checkpoints are dependent.
+
+Report signed empirical minus theoretical differences, absolute differences and probability Monte Carlo standard errors $\sqrt{F(b)S(b)/n}$. Compute empirical survival from survivor counts. For capped cost report the mean, sample standard deviation $s$ (denominator $n-1$), its mean's Monte Carlo standard error $s/\sqrt{n}$, the theoretical mean and their difference, alongside unsuccessful counts and rates. These descriptive measures add no acceptance criteria.
+
+A flagged test calls for investigation. Chance can produce a discrepancy even with a correct implementation. A consistent result cannot rule out small or untested defects, particularly in the sparse tail. Preserve the [complete diagnostic evidence](../README.md#random-baseline-validation) and investigate accounting, parameterization, streams and software versions. Do not select another seed, alter the design or repeat until the checks pass. Distinguish statistical review from mathematical, invariant and technical failures. Neither simulation method supplies independent comparative study runs.
