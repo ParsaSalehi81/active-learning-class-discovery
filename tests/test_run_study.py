@@ -102,3 +102,34 @@ def test_bad_cache_exits_without_results(tmp_path: Path) -> None:
         )
     assert exc.value.code == 1
     assert not list(tmp_path.iterdir())
+
+
+def test_validation_statuses(
+    tmp_path: Path, study_config: StudyConfig, study_cache: FeatureCache,
+    capsys: pytest.CaptureFixture,
+) -> None:
+    args = [
+        *CONFIG, "--cache-root", "fixture", "--output-root", str(tmp_path),
+        "--study-id", "id",
+    ]
+    folder = tmp_path / "synthetic/id/summaries"
+    with patch.dict(
+        MAIN.__globals__, load_cache=lambda _: study_cache,
+        load_study_config=lambda _: study_config,
+    ):
+        MAIN(["start", *args])
+        MAIN(["validate", *args])
+        assert "Verified complete records and summaries" in capsys.readouterr().out
+        for message in ("Corrupt summaries", "Incomplete summary", "No summaries"):
+            if message.startswith("Corrupt"):
+                (folder / "complete.json").write_text("{}")
+            elif message.startswith("Incomplete"):
+                (folder / "complete.json").unlink()
+            else:
+                for file in folder.glob("*.csv"):
+                    file.unlink()
+            with pytest.raises(SystemExit) as exc:
+                MAIN(["validate", *args])
+            assert exc.value.code == 1
+            error = capsys.readouterr().err
+            assert message in error and "Regenerate with summarize" in error

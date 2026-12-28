@@ -17,10 +17,16 @@ from al_discovery.cache import FeatureCache, _provenance, _specification
 from al_discovery.features import Embeddings
 from al_discovery.records import RunRecord, run_identity
 from al_discovery.run_config import RunConfig
-from al_discovery.storage import IntegrityError, read_records, write_record
+from al_discovery.storage import (
+    CompatibilityError,
+    IntegrityError,
+    read_records,
+    write_record,
+)
 from al_discovery.study import run_study
 from al_discovery.study_config import StudyConfig, load_study_config
 from al_discovery.study_plan import build_plan
+from al_discovery.summary import SummaryError
 
 CONFIGS = Path(__file__).resolve().parents[1] / "configs"
 STRATEGIES = ("random", "least_confidence", "margin", "entropy", "k_center")
@@ -203,7 +209,7 @@ def test_production_binding_and_isolation(
                     source_commit="c" * 40,
                 )
             assert (tmp_path / config.study_type / "id/manifest.json").is_file()
-    with pytest.raises(IntegrityError):
+    with pytest.raises(CompatibilityError):
         run_study(
             pilot,
             cache,
@@ -213,7 +219,7 @@ def test_production_binding_and_isolation(
             source_commit="d" * 40,
         )
     cache.metadata["provenance"]["num_workers"] = 1
-    with pytest.raises(IntegrityError):
+    with pytest.raises(CompatibilityError):
         run_study(
             pilot,
             cache,
@@ -448,19 +454,20 @@ def test_damaged_manifest(complete: tuple, field: str) -> None:
     with pytest.raises(IntegrityError, match="manifest"):
         run_study(**options, mode="resume")
     assert file.read_bytes() == before
+    assert not (path / "summaries/complete.json").exists()
 
 
 def test_changed_inputs(complete: tuple, monkeypatch: pytest.MonkeyPatch) -> None:
     path, options = complete
     config = options["config"]
     for change in ({"annotation_budget": 10}, {"seeds": (42,)}):
-        with pytest.raises(IntegrityError):
+        with pytest.raises(CompatibilityError):
             run_study(**dict(options, config=replace(config, **change)), mode="resume")
     environment = study_plan._environment()
     monkeypatch.setattr(
         study_plan, "_environment", lambda: dict(environment, blas="other")
     )
-    with pytest.raises(IntegrityError):
+    with pytest.raises(CompatibilityError):
         run_study(**options, mode="resume")
 
 
@@ -542,3 +549,113 @@ def test_wrong_run_provenance_despite_consistent_json(
         restored = RunRecord.from_json(other.to_json())
         with pytest.raises(IntegrityError, match="Unexpected run"):
             plan.check(identity.run_id, restored, cache, {})
+
+
+def _snapshot(path: Path) -> dict[Path, bytes]:
+    return {p: p.read_bytes() for p in path.rglob("*") if p.is_file()}
+
+
+def test_incompatible_resume_preserves_files(complete: tuple) -> None:
+    path, options = complete
+    before = _snapshot(path)
+    options["config"] = replace(options["config"], seeds=(42,))
+    with pytest.raises(CompatibilityError):
+        run_study(**options, mode="resume")
+    assert _snapshot(path) == before
+
+
+def test_validate_detects_truncated_table(complete: tuple) -> None:
+    path, options = complete
+    (path / "summaries/runs.csv").write_bytes(b"truncated")
+    with pytest.raises(SummaryError):
+        run_study(**options, mode="validate")
+
+
+@pytest.mark.parametrize("change", ["configuration", "environment", "schedule"])
+def test_input_rejection_keeps_evidence(complete: tuple, change: str) -> None:
+    path, options = complete
+    before = _snapshot(path)
+    plan = build_plan(options["config"], "x", options["cache"], None)
+    if change == "configuration":
+        options["config"] = replace(options["config"], annotation_budget=10)
+        plan = build_plan(options["config"], "x", options["cache"], None)
+    elif change == "environment":
+        plan.manifest["environment"]["numpy"] = "different"
+    else:
+        plan.manifest["schedule_sha256"] = "0" * 64
+    with (
+        patch.object(study, "build_plan", return_value=plan),
+        patch.object(study, "run_experiment", side_effect=AssertionError),
+        pytest.raises(CompatibilityError),
+    ):
+        run_study(**options, mode="resume")
+    assert _snapshot(path) == before
+    assert not list((path / "summaries").glob("invalid-*"))
+
+
+def test_production_provenance_rejection_preserves_complete_study(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Entirely in-memory broadcast unit vectors with synthetic cyclic labels.
+    cache = _fake_production_cache()
+    monkeypatch.setattr(study_plan, "_source", lambda sha: (sha, "fixture"))
+    options = dict(
+        config=load_study_config(CONFIGS / "pilot.yaml"),
+        cache=cache, output_root=tmp_path, study_id="fixture",
+    )
+    run_study(**options, mode="start", source_commit="1" * 40)
+    path = tmp_path / "pilot/fixture"
+    before = _snapshot(path)
+    with patch.object(study, "run_experiment", side_effect=AssertionError):
+        for commit, workers in (("2" * 40, 0), ("1" * 40, 1)):
+            cache.metadata["provenance"]["num_workers"] = workers
+            with pytest.raises(CompatibilityError):
+                run_study(**options, mode="resume", source_commit=commit)
+            assert _snapshot(path) == before
+            assert not list((path / "summaries").glob("invalid-*"))
+
+
+@pytest.mark.parametrize("target", ["manifest.json", "runs", "runs.csv"])
+def test_transient_read_failure(complete: tuple, target: str) -> None:
+    path, options = complete
+    before = _snapshot(path)
+    read = Path.read_bytes
+
+    def fail(file: Path) -> bytes:
+        if file.name == target or file.parent.name == target:
+            raise PermissionError("temporary")
+        return read(file)
+
+    with patch.object(Path, "read_bytes", fail), pytest.raises(PermissionError):
+        run_study(**options, mode="validate")
+    assert _snapshot(path) == before
+    assert not list((path / "summaries").glob("invalid-*"))
+
+
+@pytest.mark.parametrize(
+    "damage", ["duplicate", "noncanonical", "unsupported", "missing", "utc", "digest"]
+)
+def test_independent_manifest_validation(complete: tuple, damage: str) -> None:
+    path, options = complete
+    file = path / "manifest.json"
+    values = json.loads(file.read_bytes())
+    del values["manifest_sha256"]
+    if damage == "unsupported":
+        values["schema_version"] = 2
+    elif damage == "missing":
+        del values["execution"]
+    elif damage == "utc":
+        values["created_utc"] = "2026-01-01T00:00:00+01:00"
+    values["manifest_sha256"] = study_plan._digest(values)
+    if damage == "digest":
+        values["manifest_sha256"] = "0" * 64
+    raw = json.dumps(values, sort_keys=True) + "\n"
+    if damage == "duplicate":
+        raw = '{"schema_version": 1, ' + raw[1:]
+    elif damage == "noncanonical":
+        raw += " "
+    file.write_text(raw)
+    with pytest.raises(IntegrityError, match="manifest"):
+        run_study(**options, mode="validate")
+    assert file.read_text() == raw
+    assert not (path / "summaries/complete.json").exists()

@@ -6,21 +6,28 @@ import hashlib
 import json
 import os
 import re
+import stat
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
+from .classifier import ClassifierConfig
 from .records import RunRecord
 from .run_config import _digest
+from .study_config import StudyConfig
 
 _TEMP = re.compile(r"\.study-[a-z0-9_]+\.tmp")
 _RECORD = re.compile(r"([0-9a-f]{64})\.([0-9a-f]{64})\.json")
 
 
 class IntegrityError(ValueError):
-    """Existing evidence is incompatible, damaged or ambiguous."""
+    """Stored evidence is damaged or ambiguous."""
+
+
+class CompatibilityError(ValueError):
+    """The requested plan differs from an intact stored manifest."""
 
 
 def utc_now() -> str:
@@ -42,7 +49,11 @@ def _sync(fd: int) -> None:
 
 
 def _regular(path: Path) -> None:
-    if path.is_symlink() or not path.is_file():
+    try:
+        regular = stat.S_ISREG(path.lstat().st_mode)
+    except FileNotFoundError:
+        regular = False
+    if not regular:
         raise IntegrityError(f"Expected a regular file at {path}")
 
 
@@ -136,28 +147,110 @@ def prepare_directory(path: Path, *, create: bool) -> None:
                 entry.unlink()
 
 
+_MANIFEST_FIELDS = {
+    "schema_version", "study_id", "study_type", "source_commit", "source_origin",
+    "feature_source_commit", "feature_manifest_sha256", "feature_metadata",
+    "synthetic_array_sha256", "configuration", "configuration_sha256",
+    "expected_runs", "schedule_sha256", "environment", "blas_threads",
+    "execution", "created_utc", "manifest_sha256",
+}
+
+
+def _check_manifest_structure(data: dict) -> None:
+    env = data["environment"]
+    if env.keys() != {
+        "python", "numpy", "scipy", "sklearn", "threadpoolctl",
+        "platform", "machine", "blas",
+    } or not all(isinstance(v, str) and v.strip() for v in env.values()):
+        raise ValueError("Invalid environment")
+    settings = data["configuration"].copy()
+    settings["classifier"] = ClassifierConfig(**settings["classifier"])
+    for axis in ("missing_classes", "seeds", "strategies"):
+        if not isinstance(settings[axis], list):
+            raise ValueError("Expected schedule axis")
+        settings[axis] = tuple(settings[axis])
+    config = StudyConfig(**settings)
+    if (
+        len(config.schedule()) != data["expected_runs"]
+        or type(data["blas_threads"]) is not int
+        or data["blas_threads"] != 1
+        or data["execution"] != "sequential CPU"
+        or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,79}", data["study_id"])
+        or not isinstance(data["source_origin"], str)
+    ):
+        raise ValueError("Invalid study settings")
+    if config.study_type == "synthetic":
+        if data["source_commit"] is not None or data["feature_metadata"]:
+            raise ValueError("Unexpected production provenance")
+        fixture = data["synthetic_array_sha256"]
+        if fixture.keys() != {"train", "test"} or any(
+            not isinstance(values, list) or len(values) != 3
+            or any(not re.fullmatch("[0-9a-f]{64}", v) for v in values)
+            for values in fixture.values()
+        ):
+            raise ValueError("Invalid fixture hashes")
+    elif (
+        not re.fullmatch("[0-9a-fA-F]{40}", data["source_commit"])
+        or not data["feature_metadata"]
+        or data["synthetic_array_sha256"] is not None
+    ):
+        raise ValueError("Invalid production provenance")
+
+
+def _stored_manifest(file: Path) -> dict:
+    """Check internal consistency before considering caller inputs."""
+    _regular(file)
+    raw = file.read_bytes()
+    try:
+        data = json.loads(raw)
+        # Exact canonical bytes also exclude duplicate keys and alternate encodings.
+        if not isinstance(data, dict) or data.keys() != _MANIFEST_FIELDS:
+            raise ValueError("Unexpected fields")
+        if raw != json_bytes(data):
+            raise ValueError("Noncanonical JSON")
+        digest = data.pop("manifest_sha256")
+        if (
+            type(data["schema_version"]) is not int
+            or data["schema_version"] != 1
+            or datetime.fromisoformat(data["created_utc"]).tzinfo != timezone.utc
+            or digest != _digest(data)
+            or not isinstance(data["environment"], dict)
+            or not isinstance(data["feature_metadata"], dict)
+            or not isinstance(data["configuration"], dict)
+            or data["configuration_sha256"] != _digest(data["configuration"])
+            or data["study_type"] != data["configuration"]["study_type"]
+            or type(data["expected_runs"]) is not int
+            or data["expected_runs"] < 1
+            or not re.fullmatch("[0-9a-f]{64}", data["schedule_sha256"])
+        ):
+            raise ValueError("Invalid schema or digest")
+        _check_manifest_structure(data)
+        metadata = data["feature_metadata"]
+        if (
+            data["feature_manifest_sha256"] != (_digest(metadata) if metadata else None)
+            or data["feature_source_commit"]
+            != metadata.get("provenance", {}).get("source_commit")
+        ):
+            raise ValueError("Inconsistent feature provenance")
+    except (ValueError, KeyError, TypeError, RecursionError, AttributeError) as exc:
+        raise IntegrityError("Damaged study manifest") from exc
+    return data
+
+
 def bind_manifest(path: Path, expected: dict, *, create: bool) -> str:
-    """Publish once or require exact canonical agreement, including the seal."""
+    """Publish once or compare a verified manifest to the requested plan."""
     file = path / "manifest.json"
     if create:
-        timestamp = utc_now()
-    else:
-        _regular(file)
-        raw = file.read_bytes()
-        try:
-            timestamp = json.loads(raw)["created_utc"]
-            if datetime.fromisoformat(timestamp).tzinfo != timezone.utc:
-                raise ValueError("Non-UTC creation time")
-        except (ValueError, KeyError, TypeError, RecursionError) as exc:
-            raise IntegrityError("Malformed study manifest") from exc
-    manifest = dict(expected, created_utc=timestamp)
-    digest = _digest(manifest)
-    payload = json_bytes(dict(manifest, manifest_sha256=digest))
-    if create:
-        publish(file, payload)
-    elif raw != payload:
-        raise IntegrityError("Incompatible or damaged study manifest")
-    return digest
+        manifest = dict(expected, created_utc=utc_now())
+        digest = _digest(manifest)
+        publish(file, json_bytes(dict(manifest, manifest_sha256=digest)))
+        return digest
+
+    stored = _stored_manifest(file)
+    requested = dict(expected, created_utc=stored["created_utc"])
+    if json_bytes(stored) != json_bytes(requested):
+        raise CompatibilityError("Requested inputs incompatible with study manifest")
+    return _digest(stored)
 
 
 def _filename(manifest_id: str, run_id: str, payload: bytes) -> str:

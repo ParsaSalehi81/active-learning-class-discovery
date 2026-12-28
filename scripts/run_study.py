@@ -7,6 +7,7 @@ from pathlib import Path
 from al_discovery.cache import load_cache
 from al_discovery.study import MODES, run_study
 from al_discovery.study_config import StudyConfig, load_study_config
+from al_discovery.summary import SummaryError
 
 
 def _describe(config: StudyConfig) -> None:
@@ -59,6 +60,10 @@ def main(argv: list[str] | None = None) -> None:
         )
         if result.pending:
             parser.exit(1, f"Incomplete study ({result.pending} pending)\n")
+        if args.mode == "validate":
+            print("Verified complete records and summaries")
+    except SummaryError as exc:
+        parser.exit(1, f"Complete valid records. {exc}. Regenerate with summarize.\n")
     except KeyboardInterrupt:
         parser.exit(130, "Interrupted. Check records before resuming.\n")
     except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:

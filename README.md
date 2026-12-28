@@ -214,7 +214,7 @@ python scripts/run_study.py start --config configs/pilot.yaml \
   --cache-root "$CACHE_ROOT" --output-root "$OUTPUT_ROOT" \
   --study-id timing-01 --source-commit "$SOURCE_COMMIT"
 
-# Audit the manifest and all available checkpoints without fitting.
+# Audit the manifest, records and published summaries without fitting.
 python scripts/run_study.py validate --config configs/pilot.yaml \
   --cache-root "$CACHE_ROOT" --output-root "$OUTPUT_ROOT" \
   --study-id timing-01 --source-commit "$SOURCE_COMMIT"
@@ -252,8 +252,22 @@ The default output root is `results/local`. IDs begin with an ASCII letter or di
 1. [Planning](src/al_discovery/study_plan.py) binds each schedule entry to a validated `RunConfig`, seeded training split and stable ID. [Orchestration](src/al_discovery/study.py) writes the immutable schema 1 manifest before the first fit. It pins the [provenance and compatibility checks](docs/experimental_protocol.md#persistent-study-validation).
 2. [Storage](src/al_discovery/storage.py) serializes each completed `RunRecord` into a temporary file beside its destination, flushes, syncs where supported and closes it. It checks bytes and reconstructs the record before and after atomic replacement, syncing the directory where supported. The filename binds the exact bytes to the study manifest. A valid full-budget miss is a completed run.
 3. On failure, stop and inspect the diagnostic and original evidence. Diagnostics store the failed phase, UTC timestamp, exception and cause types, function names and line numbers. They omit raw messages and local variables. An abrupt kill or failed storage device can prevent diagnostics. Investigate damaged files and restore only verified originals from backup. Never edit a manifest or discard a censored run. If initialization stopped before publishing a manifest, retain that directory for inspection and use a fresh ID.
-4. Resume rechecks all records before fitting. Only missing runs start from the beginning. An interruption after publication may leave progress behind the records. The next scan rebuilds counts and cleans reserved `.study-*.tmp` files. Technical failure counts include past attempts. Both validation and summary regeneration refresh advisory progress.
+4. Resume rechecks all records before fitting. Only missing runs start from the beginning. An interruption after publication may leave progress behind the records. The next scan rebuilds counts and cleans reserved `.study-*.tmp` files. Technical failure counts include past attempts. Successful validation and regeneration refresh advisory progress.
 5. [CSV generation](src/al_discovery/summary.py) runs after complete execution or on `summarize`. The runs table includes discovery, censoring, initial and final metrics, area, timings and provenance. The checkpoints table includes round zero and every completed batch with counts, metrics, iterations and component times. Blank discovery position, round and cost mean no observed hit. Python float text preserves round-trip precision. Use the tables only together with a matching `complete.json` containing their SHA-256 digests and manifest ID. Incomplete or damaged studies withdraw existing final tables into `summaries/invalid-*/`. Regenerate after recovery.
+
+### Validation outcomes
+
+Run `validate` before using the exported tables. It checks the stored manifest's own schema, canonical bytes, timestamp and digest before comparing it with the requested plan. A `CompatibilityError` leaves the existing manifest, records, progress and summaries unchanged. Retry with the original inputs. A transient read error also stops the audit without withdrawing valid summaries.
+
+| Audit outcome | Exit | Action |
+| --- | ---: | --- |
+| Missing experiments | 1 | Review the pending count and use `resume` after resolving failures. |
+| Complete records without summaries | 1 | Use `summarize`. |
+| Partial summary publication | 1 | Use `summarize` to replace the partial set. |
+| Corrupt or inconsistent summaries | 1 | Inspect the derived files and use `summarize`. |
+| Verified records and summaries | 0 | Both CSVs agree with the validated study. |
+
+For complete records the audit checks the exact marker fields and file names, manifest identity, regular files and CSV digests. It compares both tables byte for byte with fresh in-memory exports, including headers, unique keys, row order, counts and values. A `SummaryError` leaves suspect files in place for inspection. Regeneration moves damaged or partial sets into `summaries/invalid-*/` before publishing replacements. Neither operation fits classifiers. Stored manifest or run corruption raises `IntegrityError` and withdraws misleading final summaries. Resolve that corruption before regenerating.
 
 **Use one writer per study**, including audits and exports. The POSIX advisory lock releases when the process exits. Leave its file in place. Never operate on the same study from two mounts or runtimes. Mounted Google Drive may delay visibility or synchronization and may lack reliable cross-host locks, atomic rename or durable sync. Test lock contention, interruption, remount and validation on disposable synthetic data there before production. Keep separate verified backups. Digests detect accidental changes but cannot authenticate rewritten data and hashes.
 

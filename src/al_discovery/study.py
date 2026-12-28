@@ -150,8 +150,8 @@ def run_study(
     ) as path:
         summaries = path / "summaries"
         try:
-            prepare_directory(path, create=create)
             manifest_id = bind_manifest(path, plan.manifest, create=create)
+            prepare_directory(path, create=create)
             records, paired = _scan(path, plan, cache, manifest_id)
             progress = Progress(
                 config.study_type,
@@ -160,11 +160,12 @@ def run_study(
                 len(records),
                 sum(1 for _ in (path / "failures").glob("*.json")),
             )
-            progress.report(path, start)
+            if progress.pending or mode in ("start", "resume"):
+                progress.report(path, start)
             if progress.pending:
                 invalidate_summaries(summaries)
-            if mode == "validate":
-                return progress
+                if mode == "validate":
+                    return progress
             if mode in ("start", "resume") and progress.pending:
                 _execute_pending(
                     path, plan, cache, manifest_id, progress, start, records, paired
@@ -178,9 +179,12 @@ def run_study(
                 manifest_id,
                 tuple(plan.runs),
                 records,
+                validate_only=mode == "validate",
             )
+            if mode in ("validate", "summarize"):
+                progress.report(path, start)
             return progress
-        except (IntegrityError, OSError):
+        except IntegrityError:
             if summaries.is_dir() and not summaries.is_symlink():
                 invalidate_summaries(summaries)
             raise

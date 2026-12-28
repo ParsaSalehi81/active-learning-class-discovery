@@ -3,12 +3,14 @@
 import csv
 import hashlib
 import io
+import json
+import stat
 from collections.abc import Iterator
 from dataclasses import asdict
 from pathlib import Path
 from uuid import uuid4
 
-from .records import RunRecord, validate_record
+from .records import RunRecord, _unique_keys, validate_record
 from .storage import IntegrityError, json_bytes, publish
 
 _FILES = ("complete.json", "runs.csv", "checkpoints.csv")
@@ -77,15 +79,13 @@ def _csv(rows: Iterator[dict]) -> bytes:
     return stream.getvalue().encode("utf-8")
 
 
-def export_summaries(
-    folder: Path,
+def _tables(
     study_id: str,
     study_type: str,
-    manifest_id: str,
     schedule: tuple[str, ...],
     records: dict[str, RunRecord],
-) -> None:
-    """Publish both tables from a trusted scan, sealing the pair last."""
+) -> dict[str, bytes]:
+    """Render the unique scheduled rows for both publication and audit."""
     if not schedule or len(schedule) != len(records) or set(schedule) != records.keys():
         raise IntegrityError("Incomplete or duplicate study coverage")
     ordered = []
@@ -96,14 +96,79 @@ def export_summaries(
         if record.identity.run_id != key:
             raise IntegrityError("Mismatched run key")
         ordered.append(record)
+    return {
+        name: _csv(
+            _rows(study_id, study_type, ordered, checkpoints=name == "checkpoints.csv")
+        )
+        for name in _FILES[1:]
+    }
+
+
+class SummaryError(ValueError):
+    """Complete records have absent, partial or inconsistent derived files."""
+
+
+def _marker(manifest_id: str, tables: dict[str, bytes]) -> dict:
+    return {
+        "manifest_sha256": manifest_id,
+        "sha256": {
+            name: hashlib.sha256(data).hexdigest() for name, data in tables.items()
+        },
+    }
+
+
+def _verify(folder: Path, manifest_id: str, expected: dict[str, bytes]) -> None:
+    present = set()
+    for name in _FILES:
+        try:
+            mode = (folder / name).lstat().st_mode
+        except FileNotFoundError:
+            continue
+        if not stat.S_ISREG(mode):
+            raise SummaryError(f"Corrupt summaries (unsafe file {name})")
+        present.add(name)
+    if not present:
+        raise SummaryError("No summaries published")
+    if len(present) != len(_FILES):
+        raise SummaryError("Incomplete summary publication")
+    try:
+        marker = json.loads(
+            (folder / "complete.json").read_text("utf-8"),
+            object_pairs_hook=_unique_keys
+        )
+    except (ValueError, RecursionError) as exc:
+        raise SummaryError("Corrupt summaries (invalid completion marker)") from exc
+    actual = {name: (folder / name).read_bytes() for name in expected}
+    if marker != _marker(manifest_id, actual):
+        raise SummaryError("Corrupt summaries (marker or digest mismatch)")
+    # Exact equality enforces headers, row counts, keys, ordering and values,
+    # even if someone recomputed the marker after editing a CSV.
+    if actual != expected:
+        raise SummaryError("Inconsistent summaries (CSV differs from records)")
+
+
+def export_summaries(
+    folder: Path,
+    study_id: str,
+    study_type: str,
+    manifest_id: str,
+    schedule: tuple[str, ...],
+    records: dict[str, RunRecord],
+    *,
+    validate_only: bool = False,
+) -> None:
+    """Audit or publish the complete pair, preserving damaged evidence."""
+    tables = _tables(study_id, study_type, schedule, records)
+    try:
+        _verify(folder, manifest_id, tables)
+    except SummaryError:
+        if validate_only:
+            raise
+        invalidate_summaries(folder)
+    if validate_only:
+        return
     marker = folder / "complete.json"
     marker.unlink(missing_ok=True)
-    hashes = {}
-    for name in ("runs.csv", "checkpoints.csv"):
-        rows = _rows(
-            study_id, study_type, ordered, checkpoints=name == "checkpoints.csv"
-        )
-        payload = _csv(rows)
+    for name, payload in tables.items():
         publish(folder / name, payload, replace=True)
-        hashes[name] = hashlib.sha256(payload).hexdigest()
-    publish(marker, json_bytes({"manifest_sha256": manifest_id, "sha256": hashes}))
+    publish(marker, json_bytes(_marker(manifest_id, tables)))
