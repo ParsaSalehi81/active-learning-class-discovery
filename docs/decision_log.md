@@ -55,13 +55,19 @@ Cache schema 1 separates the scientific specification from execution provenance 
 
 ## Phase 6 scope and prior exposure
 
-The Phase 5 classifier diagnostic already examined the cat/81 initialization. It was separate from comparative strategy runs and does not count toward pilot coverage. Phase 6 implements paired starts, random streams, the five acquisition rules, the oracle, pool transitions and discovery accounting. Single-run metrics, execution and validated JSON records are implemented with synthetic checks. Pilot timing, study execution, recovery, CSV summaries and analysis remain pending.
+The Phase 5 classifier diagnostic already examined the cat/81 initialization. It was separate from comparative strategy runs and does not count toward pilot coverage. Phase 6 implements paired starts, random streams, the five acquisition rules, the oracle, pool transitions and discovery accounting. Single-run metrics, execution and validated JSON records are implemented with synthetic checks. The study runner, recovery and CSV export have offline synthetic checks. Real pilot timing, primary execution and analysis remain pending.
 
 The [acquisition implementation](experimental_protocol.md#acquisition-rules) applies D027 with a seeded permutation and stable sort for uncertainty, and uniform draws among exact distance maxima for k-center. For D029, direct float64 differences in bounded blocks avoid cancellation for nearby points. Retaining a pending proposal until both state index vectors match protects the committed geometry and allows deterministic retries after annotation failure.
 
 ## Execution planning
 
-The earlier runtime-dependent plan considered 45, 150 or 250 comparative runs. D033 retires all three alternatives. Pilot duration informs resource planning only. The five pilot runs must remain separate from the primary study even where class, seed and strategy coincide. The future study runner must keep these records in distinct study contexts.
+The earlier runtime-dependent plan considered 45, 150 or 250 comparative runs. D033 retires all three alternatives. Pilot duration informs resource planning only. The five pilot runs must remain separate from the primary study even where class, seed and strategy coincide. The study runner keeps these records in distinct directories and binds each checkpoint to its study manifest.
+
+## Phase 6D implementation of D031, D033 and D039–D042
+
+The [runner](../README.md#persistent-studies) executes the fixed schedule sequentially through the existing engine. A versioned manifest records effective settings, source identities, schedule and numerical environment. Each completed JSON record is published and checked independently. Resume verifies the entire stored subset against the manifest and trusted training rows before executing any missing runs. Derived tables require complete coverage. Progress, diagnostics and CSVs never establish completion.
+
+These are persistence and validation details for the approved design. Synthetic recovery tests provide no evidence about discovery, classification performance or real pilot runtime. Colab and mounted Drive behavior still require verification.
 
 ## Unresolved decisions
 

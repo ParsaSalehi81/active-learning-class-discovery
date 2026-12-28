@@ -1,6 +1,6 @@
 # Active Learning for Missing-Class Discovery
 
-**Under development · Phase 6 · Single-run experiments and evaluation**
+**Under development · Phase 6D · Study execution and recovery**
 
 How many images must we label before a classifier sees its first example of a missing class? This study will compare five acquisition strategies on CIFAR-10 using pretrained ResNet-18 representations. It will also measure how classification accuracy changes as the annotation budget grows.
 
@@ -22,7 +22,7 @@ The primary outcomes are completed-batch discovery cost capped at 100 labels, al
 
 ## Background and status
 
-This is an expanded redevelopment of a 2023 university course project. The original implementation files were lost. The [project brief](docs/project_brief.md) separates confirmed course requirements from the new design. The [data module](src/al_discovery/data.py), [feature extractor](src/al_discovery/features.py) and [cache](src/al_discovery/cache.py) have offline tests. The Phase 4 Colab run generated and verified caches for 50,000 training and 10,000 test images. The Phase 5 [classifier](src/al_discovery/classifier.py) diagnostic examined the cat/81 initialization separately from comparative strategy runs. Phase 6 adds offline checks for initialization, all five acquisition strategies, annotation, pool updates and discovery. The single-run engine and JSON validation also have synthetic tests. Pilot and primary execution, multi-run recovery, CSV summaries and paired bootstrap analysis remain pending.
+This is an expanded redevelopment of a 2023 university course project. The original implementation files were lost. The [project brief](docs/project_brief.md) separates confirmed course requirements from the new design. The [data module](src/al_discovery/data.py), [feature extractor](src/al_discovery/features.py) and [cache](src/al_discovery/cache.py) have offline tests. The Phase 4 Colab run generated and verified caches for 50,000 training and 10,000 test images. The Phase 5 [classifier](src/al_discovery/classifier.py) diagnostic examined the cat/81 initialization separately from comparative strategy runs. Phase 6 adds offline checks for initialization, all five acquisition strategies, annotation, pool updates and discovery. Synthetic tests cover the single-run engine, JSON validation and [study runner](#persistent-studies), including interruption, recovery and CSV export. Real pilot timing, primary execution and paired bootstrap analysis remain pending.
 
 ## Local development
 
@@ -188,6 +188,88 @@ An optional `partition=` must match the seeded split exactly. Each execution cre
 Schema 1 stores the configuration, environment, split and stream identifiers, ordered labeled rows and batches, discovery outcome, test metrics, iterations and [timings in seconds](docs/experimental_protocol.md#runtime-boundaries). The split ID hashes the training size and ordered initial indices and labels. The run ID hashes the configuration and split ID. Keep pilot and primary outputs separate because identical inputs share an ID. Validation checks internal consistency and cannot authenticate the original files. Use `load_cache` for file verification.
 
 The engine scopes BLAS to one thread with `threadpoolctl` and uses thread-local Accelerate control on macOS 15+ when available. Execution stops if no controllable backend is detected. To check metrics, records and execution without a real cache, run `.venv/bin/python -m pytest -q tests/test_metrics.py tests/test_records.py tests/test_experiment.py`.
+
+## Persistent studies
+
+[Study configuration](src/al_discovery/study_config.py) accepts exactly eight YAML fields. Each file specifies one approved ordered schedule. The [pilot](configs/pilot.yaml) uses `study_type: pilot`, `missing_classes: [3]` and `seeds: [81]`. The [primary](configs/primary.yaml) uses `study_type: primary`, classes 0 through 9 and seeds `[81, 42, 123, 2023, 2026, 17, 314, 512, 1024, 2025]`.
+
+Both require `strategies: [random, least_confidence, margin, entropy, k_center]`, `initial_samples_per_class: 20`, `batch_size: 5`, `annotation_budget: 100` and `classifier: classifier.yaml` beside the study file. Duplicate keys, repeated entries, reordered axes and design overrides fail validation. Synthetic studies use a separate Python-only namespace with empty cache metadata. See [the integration tests](tests/test_study.py).
+
+Inspect either schedule offline. These commands create no study directory and need no cache.
+
+```sh
+.venv/bin/python scripts/run_study.py --help
+.venv/bin/python scripts/run_study.py check-config --config configs/pilot.yaml
+.venv/bin/python scripts/run_study.py dry-run --config configs/pilot.yaml
+.venv/bin/python scripts/run_study.py dry-run --config configs/primary.yaml
+```
+
+### Running and resuming in Colab
+
+The following commands are for future reviewed execution. Install the project from the extracted source tree as above. Set `CACHE_ROOT` to the verified feature cache, `OUTPUT_ROOT` to dedicated persistent storage and `SOURCE_COMMIT` to the independently checked 40-character commit of the **experiment** archive. Snapshot mode records this SHA as caller-supplied. With Git available, use a checkout with clean `src/`, `scripts/` and `pyproject.toml`. The SHA may be omitted there and must match HEAD if supplied.
+
+```sh
+# Start once. The ID must be unused within this study type.
+python scripts/run_study.py start --config configs/pilot.yaml \
+  --cache-root "$CACHE_ROOT" --output-root "$OUTPUT_ROOT" \
+  --study-id timing-01 --source-commit "$SOURCE_COMMIT"
+
+# Audit the manifest, records and published summaries without fitting.
+python scripts/run_study.py validate --config configs/pilot.yaml \
+  --cache-root "$CACHE_ROOT" --output-root "$OUTPUT_ROOT" \
+  --study-id timing-01 --source-commit "$SOURCE_COMMIT"
+
+# After an interruption or resolved technical failure, execute missing runs.
+python scripts/run_study.py resume --config configs/pilot.yaml \
+  --cache-root "$CACHE_ROOT" --output-root "$OUTPUT_ROOT" \
+  --study-id timing-01 --source-commit "$SOURCE_COMMIT"
+
+# Rebuild both CSVs from a complete, validated study without fitting.
+python scripts/run_study.py summarize --config configs/pilot.yaml \
+  --cache-root "$CACHE_ROOT" --output-root "$OUTPUT_ROOT" \
+  --study-id timing-01 --source-commit "$SOURCE_COMMIT"
+
+# The separate fixed primary schedule uses the same operations.
+python scripts/run_study.py start --config configs/primary.yaml \
+  --cache-root "$CACHE_ROOT" --output-root "$OUTPUT_ROOT" \
+  --study-id primary-01 --source-commit "$SOURCE_COMMIT"
+```
+
+The default output root is `results/local`. IDs begin with an ASCII letter or digit and allow letters, digits, hyphens and underscores up to 80 characters. Exit codes are 0 for success, 1 for an error or incomplete audit, 2 for usage errors and 130 for interruption. Each persistent command loads the shared cache once. Progress shows counts, the current ID and elapsed session time. Pilot output omits performance comparisons. Use pilot timing only for resource planning.
+
+### Storage and recovery
+
+```text
+<output-root>/<study-type>/<study-id>/
+    .writer.lock
+    manifest.json
+    runs/<run-id>.<digest>.json
+    failures/<run-id>-<attempt-id>.json
+    progress.json
+    summaries/{runs.csv,checkpoints.csv,complete.json}
+```
+
+1. [Planning](src/al_discovery/study_plan.py) binds each schedule entry to a validated `RunConfig`, seeded training split and stable ID. [Orchestration](src/al_discovery/study.py) writes the immutable schema 1 manifest before the first fit. It pins the [provenance and compatibility checks](docs/experimental_protocol.md#persistent-study-validation).
+2. [Storage](src/al_discovery/storage.py) serializes each completed `RunRecord` into a temporary file beside its destination, flushes, syncs where supported and closes it. It checks bytes and reconstructs the record before and after atomic replacement, syncing the directory where supported. The filename binds the exact bytes to the study manifest. A valid full-budget miss is a completed run.
+3. On failure, stop and inspect the diagnostic and original evidence. Diagnostics store the failed phase, UTC timestamp, exception and cause types, function names and line numbers. They omit raw messages and local variables. An abrupt kill or failed storage device can prevent diagnostics. Investigate damaged files and restore only verified originals from backup. Never edit a manifest or discard a censored run. If initialization stopped before publishing a manifest, retain that directory for inspection and use a fresh ID.
+4. Resume rechecks all records before fitting. Only missing runs start from the beginning. An interruption after publication may leave progress behind the records. The next scan rebuilds counts and cleans reserved `.study-*.tmp` files. Technical failure counts include past attempts. Successful validation and regeneration refresh advisory progress.
+5. [CSV generation](src/al_discovery/summary.py) runs after complete execution or on `summarize`. The runs table includes discovery, censoring, initial and final metrics, area, timings and provenance. The checkpoints table includes round zero and every completed batch with counts, metrics, iterations and component times. Blank discovery position, round and cost mean no observed hit. Python float text preserves round-trip precision. Use the tables only together with a matching `complete.json` containing their SHA-256 digests and manifest ID. Incomplete or damaged studies withdraw existing final tables into `summaries/invalid-*/`. Regenerate after recovery.
+
+### Validation outcomes
+
+Run `validate` before using the exported tables. It checks the stored manifest's own schema, canonical bytes, timestamp and digest before comparing it with the requested plan. A `CompatibilityError` leaves the existing manifest, records, progress and summaries unchanged. Retry with the original inputs. A transient read error also stops the audit without withdrawing valid summaries.
+
+| Audit outcome | Exit | Action |
+| --- | ---: | --- |
+| Missing experiments | 1 | Review the pending count and use `resume` after resolving failures. |
+| Complete records without summaries | 1 | Use `summarize`. |
+| Partial summary publication | 1 | Use `summarize` to replace the partial set. |
+| Corrupt or inconsistent summaries | 1 | Inspect the derived files and use `summarize`. |
+| Verified records and summaries | 0 | Both CSVs agree with the validated study. |
+
+For complete records the audit checks the exact marker fields and file names, manifest identity, regular files and CSV digests. It compares both tables byte for byte with fresh in-memory exports, including headers, unique keys, row order, counts and values. A `SummaryError` leaves suspect files in place for inspection. Regeneration moves damaged or partial sets into `summaries/invalid-*/` before publishing replacements. Neither operation fits classifiers. Stored manifest or run corruption raises `IntegrityError` and withdraws misleading final summaries. Resolve that corruption before regenerating.
+
+**Use one writer per study**, including audits and exports. The POSIX advisory lock releases when the process exits. Leave its file in place. Never operate on the same study from two mounts or runtimes. Mounted Google Drive may delay visibility or synchronization and may lack reliable cross-host locks, atomic rename or durable sync. Test lock contention, interruption, remount and validation on disposable synthetic data there before production. Keep separate verified backups. Digests detect accidental changes but cannot authenticate rewritten data and hashes.
 
 ## Planned repository layout
 

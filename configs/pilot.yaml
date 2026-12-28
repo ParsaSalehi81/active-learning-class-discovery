@@ -1,0 +1,8 @@
+study_type: pilot
+missing_classes: [3]
+seeds: [81]
+strategies: [random, least_confidence, margin, entropy, k_center]
+initial_samples_per_class: 20
+batch_size: 5
+annotation_budget: 100
+classifier: classifier.yaml
