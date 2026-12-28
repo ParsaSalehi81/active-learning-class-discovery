@@ -1,6 +1,6 @@
 # Active Learning for Missing-Class Discovery
 
-**Under development · Phase 7B · Scientific integrity audit**
+**Under development · Phase 7E.1 · Production preflight implementation**
 
 How many images must we label before a classifier sees its first example of a missing class? This study will compare five acquisition strategies on CIFAR-10 using pretrained ResNet-18 representations. It will also measure how classification accuracy changes as the annotation budget grows.
 
@@ -33,6 +33,24 @@ python3.13 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
 .venv/bin/python -m pytest
 ```
+
+## Production preflight
+
+The [validation summary](docs/validation_summary.md) records the supplied
+Phase 7A–7D evidence. **Real Colab preflight is pending. Neither comparative
+study has run.** Inspect the development environment offline without a cache
+or storage writes.
+
+```sh
+.venv/bin/python scripts/check_environment.py inspect
+.venv/bin/python -m pytest -q tests/test_preflight.py
+```
+
+Local differences from the [Colab CPU specification](docs/reproducibility.md)
+are expected. Keep general installation unchanged. Before either study,
+follow the [mandatory production checklist](docs/production_readiness.md)
+with frozen source, the original cache and the intended persistent storage.
+The runner does not invoke preflight automatically.
 
 ## Scientific integrity audit
 
@@ -259,7 +277,7 @@ Inspect either schedule offline. These commands create no study directory and ne
 
 ### Running and resuming in Colab
 
-The following commands are for future reviewed execution. Install the project from the extracted source tree as above. Set `CACHE_ROOT` to the verified feature cache, `OUTPUT_ROOT` to dedicated persistent storage and `SOURCE_COMMIT` to the independently checked 40-character commit of the **experiment** archive. Snapshot mode records this SHA as caller-supplied. With Git available, use a checkout with clean `src/`, `scripts/` and `pyproject.toml`. The SHA may be omitted there and must match HEAD if supplied.
+**First complete the [production gate](docs/production_readiness.md) for each study and runtime.** The following commands are for future reviewed execution. Install the project from the extracted source tree as above. Set `CACHE_ROOT` to the verified feature cache, `OUTPUT_ROOT` to dedicated persistent storage and `SOURCE_COMMIT` to the independently checked 40-character commit of the **experiment** archive. Snapshot mode records this SHA as caller-supplied. In Git, keep all [reviewed inputs](docs/production_readiness.md#source-freeze) clean. Preflight requires the SHA even though the runner can infer HEAD.
 
 ```sh
 # Start once. The ID must be unused within this study type.
@@ -282,7 +300,7 @@ python scripts/run_study.py summarize --config configs/pilot.yaml \
   --cache-root "$CACHE_ROOT" --output-root "$OUTPUT_ROOT" \
   --study-id timing-01 --source-commit "$SOURCE_COMMIT"
 
-# The separate fixed primary schedule uses the same operations.
+# After a separate successful preflight, use the primary namespace.
 python scripts/run_study.py start --config configs/primary.yaml \
   --cache-root "$CACHE_ROOT" --output-root "$OUTPUT_ROOT" \
   --study-id primary-01 --source-commit "$SOURCE_COMMIT"

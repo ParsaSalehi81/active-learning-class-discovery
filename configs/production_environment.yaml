@@ -1,0 +1,14 @@
+schema_version: 1
+runtime: Google Colab CPU
+system: Linux
+machine: x86_64
+python: "3.13.18"
+requirements: requirements/colab-cpu.txt
+execution: sequential CPU
+blas_threads: 1
+blas:
+  - openblas 0.3.29.dev
+  - openblas 0.3.31.188.0
+observed_platform: Linux-6.6.159+-x86_64-with-glibc2.39
+feature_source_commit: c21344c767f764660385974d31673963cfad77df
+metadata_file_sha256: b3b0358c5637e2690b2b2250b2055a8031d17d7e0eaae3e7eff9a9d0ec57f0f7

@@ -217,6 +217,6 @@ dependencies invariant to these changes or unexercised code paths. The
 probes share NumPy and the fitted estimator with production and do not
 independently solve the optimization problem. Instrumented times have no
 pilot interpretation. No universal leakage guarantee, cross-hardware
-reproducibility or real-data performance follows. Real cache and partition
-integration checks remain deferred to Phase 7C. The real pilot, comparative
-study and subsequent analysis remain outside this audit.
+reproducibility or real-data performance follows. The [Phase 7C summary](validation_summary.md)
+covers subsequent real cache and partition integration checks. The real pilot,
+comparative study and subsequent analysis remain outside this audit.
