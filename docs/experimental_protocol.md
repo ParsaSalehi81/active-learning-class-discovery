@@ -249,6 +249,28 @@ requires being at least as good on both objectives and strictly better
 on one. Equal points therefore share membership. These frontiers describe
 the recorded trade-offs and establish no statistical superiority.
 
+### Publication outputs
+
+The [publication workflow](../README.md#publication-figures-and-tables)
+uses the validated analysis exports. Figure 1 shows completed-batch
+discovery steps. Figure 2 and T04 show the primary paired effects and
+bootstrap intervals. Figures 3–5 show the secondary trajectories and
+class-specific results. Show absolute classification measures as
+percentages and paired nAULC differences in percentage points.
+Use original class order from airplane (0) through truck (9).
+
+Figure 6 compares the three exploratory association methods for final
+missing-class recall. Figure 7 and T05 show full estimates and the extrema
+under each omission scheme. These ranges have no confidence level.
+Figure 8 shows all recorded runtime components and the time–nAULC
+frontier. T06 includes all three descriptive frontiers. Retain the
+unsuccessful rates in T02 and T04 alongside capped costs.
+
+Verify numerical agreement with the production inputs and review the
+rendered artifacts before releasing curated outputs. Checksums link the
+publication to a particular analysis directory but cannot authenticate
+the original observations.
+
 ## Production entry requirements
 
 Under [D054–D065](decision_log.md), preserve validation evidence, verify

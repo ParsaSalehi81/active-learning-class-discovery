@@ -1,6 +1,6 @@
 # Active Learning for Missing-Class Discovery
 
-**Under development · Phase 9G.2 · Extended numerical analysis**
+**Under development · Phase 9G.3 · Publication figures and tables**
 
 How many images must we label before a classifier sees its first example of a missing class? This study will compare five acquisition strategies on CIFAR-10 using pretrained ResNet-18 representations. It will also measure how classification accuracy changes as the annotation budget grows.
 
@@ -387,9 +387,41 @@ or verify predictions. A mismatch stops analysis.
 The value `all` pools the ten fixed classes. Blank observed costs denote
 censoring. Percentage points apply only to nAULC contrasts. A blank relative
 improvement indicates a zero random mean. Require the final manifest for
-a complete export. These CSVs are numerical inputs for later reporting.
-Figure generation, publication tables and independent verification of
-research results remain pending.
+a complete export.
+
+## Publication figures and tables
+
+The [publication pipeline](src/al_discovery/visualization/) reads a complete
+analysis directory containing exactly the 13 CSVs above and their manifest.
+It requires regular files, checks hashes and schemas, verifies complete
+coverage of the expected keys and checks numerical consistency across
+tables. It leaves the source files untouched. Use a fresh output directory
+outside the input.
+
+```sh
+.venv/bin/python scripts/generate_figures.py \
+  --input-dir results/local/phase9g2 --output-dir results/local/phase9g3
+.venv/bin/python -m pytest -q tests/test_visualization.py
+```
+
+| Output | Contents |
+| --- | --- |
+| `figures/` | Eight primary figures, each in 300 DPI PNG and vector PDF with embedded TrueType fonts |
+| `tables/` | T01 configuration, T02 discovery, T03 classification, T04 paired effects, T05 omission ranges and T06 runtime and Pareto membership, each in CSV and Markdown |
+| `captions.md` | Separate captions with the units, denominators and interpretation of each figure |
+| `manifest.json` | Completion record with the analysis identity, input hashes, source hashes, versions, rendering settings and SHA-256 digests of the 29 outputs |
+
+Matplotlib uses an unmanaged Agg canvas and scoped DejaVu Sans settings.
+PDF timestamps are omitted. Use the same software and font environment
+for byte comparisons. The publication CSVs retain unrounded values in the
+indicated units. Markdown rounds display values and shows undefined ratios
+as N/A. Figure 6 uses N/A for undefined correlations. See the
+[protocol](docs/experimental_protocol.md#publication-outputs) for interpretation.
+
+Phase 9G.3 used synthetic previews. Before publication, independently check
+the production values and inspect both renderings for legibility, especially
+overlapping strategies, heatmap labels and short timing components.
+Supplementary figures and release of curated outputs remain pending.
 
 ## Planned repository layout
 
