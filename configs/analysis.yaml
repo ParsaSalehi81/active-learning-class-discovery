@@ -1,0 +1,5 @@
+source_commit: dfcb6ee83c23360ed0f6b5926379b4c22400ef31
+bootstrap_seed: 81009
+replications: 10000
+confidence_level: 0.95
+quantile_method: linear
