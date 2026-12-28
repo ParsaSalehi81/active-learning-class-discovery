@@ -57,6 +57,18 @@ These decisions govern the expanded study. The [project brief](project_brief.md)
 | D051 | Independently reconstruct learner transitions, discovery accounting and evaluation metrics. | Approved | Avoid circular agreement between a result and its production validator. |
 | D052 | Require exact discrete identities, histories, counts and outcomes. Justify precision-aware tolerances for floating-point quantities. | Approved | Allow numerical rounding while preserving selection order and censoring distinctions. |
 | D053 | Require all scientific integrity checks to pass before comparative production execution. | Approved | Investigate failures and preserve adverse evidence before running comparisons. |
+| D054 | Validate mounted Google Drive using disposable synthetic studies. | Approved | Exercise the target filesystem without risking study evidence. |
+| D055 | Compare recovery with uninterrupted scientific trajectories. | Approved | Matching run counts alone cannot establish equivalence. |
+| D056 | Verify same-mount writer exclusion and require one production runtime. | Approved | Local contention does not establish cross-host locking. |
+| D057 | Verify persisted evidence after an explicit Drive remount or fresh Colab session. | Approved | Check visibility beyond the original mount. |
+| D058 | Require successful recovery validation or an independently validated alternative storage workflow before production. | Approved | A runtime loss must leave an auditable recovery path. |
+| D059 | Use Google Colab CPU for comparative execution. | Approved | Keep the pilot and primary study on a common execution platform. |
+| D060 | Freeze the verified numerical stack for production. | Approved | Limit variation in fitting and selection. |
+| D061 | Preserve scikit-learn 1.6.1 and SciPy 1.16.3 throughout the comparison. | Approved | Keep the validated optimizer combination despite its deprecation warning. |
+| D062 | Document runtime-specific versions separately from general package requirements. | Approved | Preserve development installation compatibility. |
+| D063 | Require production preflight before pilot and primary execution. | Approved | Detect incompatible inputs before comparative fitting. |
+| D064 | Preserve validation evidence and document its provenance in the repository. | Approved | Distinguish externally retained observations from reproducible local checks. |
+| D065 | Freeze reviewed experimental source and scientific configuration before comparative execution. | Approved | Bind both studies to reviewed inputs independent of the extraction commit. |
 
 ## Implementation of D015 and D016
 
@@ -88,6 +100,14 @@ The [independent diagnostic](experimental_protocol.md#random-baseline-validation
 
 The [scientific integrity audit](scientific_integrity_audit.md) uses test-only observers, independent calculations and matched synthetic interventions. D053 is a review requirement before comparative execution. The audit changes no production controls or study parameters. Real-data integration checks remain deferred to Phase 7C.
 
+## Phase 7E.1 implementation of D054–D065
+
+The researcher and supervisor approved these decisions during Phases 7C–7E.
+The preceding phase notes describe status at their respective handoffs.
+See the [validation history](validation_summary.md) for supplied evidence,
+the [runtime specification](reproducibility.md) and the [operational gate](production_readiness.md).
+The final source freeze and real Colab preflight remain pending.
+
 ## Unresolved decisions
 
-Record the actual Colab hardware, remaining software versions and shared extraction costs where available. Document any proposed protocol change and obtain approval before changing the fixed design.
+Record actual production hardware, runtime observations and shared extraction costs where available. Document any proposed protocol change and obtain approval before changing the fixed design.

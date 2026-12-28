@@ -163,6 +163,15 @@ The Phase 5 cat/81 diagnostic was separate from both. Keep pilot and primary rec
 
 For each outcome, subtract random from the strategy within each class and seed pair. Report class-specific comparisons and the mean paired difference over the fixed design. During analysis, construct 95% percentile bootstrap intervals from 10,000 replications. In each replication draw ten seed blocks with replacement, using the same selected seeds across all ten fixed classes and strategies. Take the 2.5th and 97.5th percentiles. Implementation is deferred to analysis.
 
+## Production entry requirements
+
+Under [D054–D065](decision_log.md), preserve validation evidence, verify
+storage recovery, freeze the reviewed source and scientific configurations,
+and pass [production preflight](production_readiness.md) in the
+[specified Colab CPU environment](reproducibility.md) before each study.
+Use a single runtime. A replacement storage workflow requires independent
+validation. These operational checks take place outside the timed experiments.
+
 ## Runtime boundaries
 
 Initially execute sequentially on CPU. Scope the BLAS limit to one thread within execution and measure elapsed seconds with `time.perf_counter()`. Wall time starts with seeded split construction or verification and ends after the final discovery and area calculations. Cache loading, verification, Drive transfer, environment inspection, final record validation and writing are outside this interval. Record hardware and software versions and account for shared extraction costs separately where known.
@@ -234,4 +243,4 @@ Change hidden labels while preserving initialization and all replies through eac
 
 Require exact discrete agreement. Use zero relative tolerance and absolute tolerances of 1e-12 for float64 scores, probability reconstruction, classification metrics and area, and 5e-14 for float64 squared distances on these synthetic unit vectors. Keep the existing embedding and probability validity checks. Never use a tolerance to create a tie. The audit documents separation checks and numerical rationale.
 
-All scientific integrity checks must pass before comparative production execution. Preserve and investigate failures. Phase 7C real-data integration validation remains separate.
+All scientific integrity checks must pass before comparative production execution. Preserve and investigate failures. See the separate [Phase 7C integration evidence](validation_summary.md).

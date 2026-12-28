@@ -1,0 +1,12 @@
+# Observed direct packages on Colab CPU. See docs/reproducibility.md
+# for Python, CPU wheel index and binary compatibility considerations.
+numpy==2.4.6
+scipy==1.16.3
+scikit-learn==1.6.1
+torch==2.14.1+cpu
+torchvision==0.29.1+cpu
+Pillow==13.0.0
+PyYAML==6.0.5
+matplotlib==3.10.0
+pytest==9.2.0
+threadpoolctl==3.8.0
