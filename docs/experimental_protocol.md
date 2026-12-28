@@ -207,6 +207,48 @@ cannot establish a causal effect. Uncertainty reflects only ten sampled
 seed blocks with fixed classes, simulated annotation and one representation
 on one dataset.
 
+### Extended descriptive analysis
+
+Phase 9G.2 implements [D078–D080](decision_log.md) on the same validated
+primary records. At each budget, summarize cumulative acquired examples
+of the original missing class by strategy overall and by class. Report
+sample size, mean and sample SD, including zeros at initialization and
+all later hits after discovery.
+
+Within each strategy, relate negative capped completed-batch cost and
+final cumulative missing-class count separately to final missing-class
+recall, final accuracy and nAULC. For each variable subtract its mean
+within each original missing class, pool the deviations across classes
+and calculate one Pearson correlation. Use all 100 runs for this estimate.
+For the discovered-only sensitivity, remove censored runs before computing
+class means. For the rank sensitivity, use all runs and independently
+rank each variable within each class with average ties before centering.
+Count all retained observations and represented classes. A singleton
+class contributes zero deviations. Leave the correlation blank for an
+empty subset or zero pooled variation in either centered variable.
+These exploratory associations support neither causal conclusions nor
+additional hypothesis tests.
+
+For each primary outcome and nonrandom strategy, omit one original class
+at a time. Average the matched strategy-minus-random differences over
+the nine remaining classes and all ten seeds. Retain capped misses and
+report both unsuccessful rates. This complements the seed omissions.
+
+Sum the [recorded components](#runtime-boundaries) across all checkpoints
+and include initialization once. Bookkeeping is wall time minus the
+measured total. Clamp negative residuals of at most 1e-9 seconds in
+magnitude to zero, consistent with record validation. Reject larger
+deficits. Compute component shares from strategy totals divided by total
+wall seconds. Report the ratio and signed difference of mean wall seconds
+against random. Leave ratios with zero denominators blank.
+
+Compare unrounded mean wall time separately with mean nAULC, mean final
+accuracy and mean capped cost, reporting the unsuccessful rate alongside
+cost. Minimize time and cost and maximize accuracy and nAULC. Dominance
+requires being at least as good on both objectives and strictly better
+on one. Equal points therefore share membership. These frontiers describe
+the recorded trade-offs and establish no statistical superiority.
+
 ## Production entry requirements
 
 Under [D054–D065](decision_log.md), preserve validation evidence, verify

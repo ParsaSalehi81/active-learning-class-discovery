@@ -10,6 +10,8 @@ import numpy as np
 
 from .analysis import PERCENTILES, PRIMARY, analysis_tables, bootstrap_indices
 from .analysis_input import AnalysisConfig, load_primary
+from .efficiency import COMPONENTS, OBJECTIVES, RESIDUAL_TOLERANCE_SECONDS
+from .exploratory import METHODS, OUTCOMES, PREDICTORS
 from .run_config import _digest
 from .storage import json_bytes, publish
 from .summary import _csv
@@ -24,6 +26,11 @@ def run_analysis(folder: Path, output: Path, config: AnalysisConfig) -> None:
     study = load_primary(folder, config)
     draws = bootstrap_indices(config)
     tables = analysis_tables(study, config, draws)
+    source = Path(__file__).parent
+    modules = [
+        *source.glob("analysis*.py"), source / "exploratory.py",
+        source / "efficiency.py",
+    ]
     manifest = {
         "schema_version": 1,
         "input": study.identity,
@@ -32,7 +39,7 @@ def run_analysis(folder: Path, output: Path, config: AnalysisConfig) -> None:
         "configuration_sha256": _digest(asdict(config)),
         "analysis_source_sha256": {
             path.name: hashlib.sha256(path.read_bytes()).hexdigest()
-            for path in sorted(Path(__file__).parent.glob("analysis*.py"))
+            for path in sorted(modules)
         },
         "environment": {
             "python": platform.python_version(),
@@ -60,6 +67,30 @@ def run_analysis(folder: Path, output: Path, config: AnalysisConfig) -> None:
         "relative_improvement": "direction-adjusted difference / random mean (%)",
         "zero_denominator": "blank",
         "sd_ddof": 1,
+        "exploratory_associations": {
+            "predictors": PREDICTORS,
+            "outcomes": OUTCOMES,
+            "methods": METHODS,
+            "estimator": "Pearson on pooled within-class deviations by strategy",
+            "ranks": "scipy.stats.rankdata(method='average') within class",
+            "undefined": "blank for empty subset or zero within-class variation",
+        },
+        "leave_one_class_out": "omit each original class, keep all paired seeds",
+        "acquisition_curves": "cumulative acquired_missing_count at each budget",
+        "runtime": {
+            "components": COMPONENTS,
+            "bookkeeping_seconds": "wall minus measured times, floored at zero",
+            "negative_residual_tolerance_seconds": RESIDUAL_TOLERANCE_SECONDS,
+            "share": "component total / wall total by strategy",
+            "vs_random": "ratio and signed difference of mean wall seconds",
+            "quartiles": "linear",
+        },
+        "pareto": {
+            "wall_seconds_mean": "minimize",
+            "other_objective_means": OBJECTIVES,
+            "dominance": "no worse on both and strictly better on at least one",
+            "precision": "unrounded",
+        },
         "tables": {},
     }
     output = output.resolve()

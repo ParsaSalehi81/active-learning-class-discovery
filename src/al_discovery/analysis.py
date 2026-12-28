@@ -7,6 +7,8 @@ import numpy as np
 from numpy.typing import NDArray
 
 from .analysis_input import AnalysisConfig, PrimaryStudy
+from .efficiency import pareto_membership, runtime_decomposition, runtime_efficiency
+from .exploratory import associations
 from .metrics import discovery_curve
 from .records import RunRecord
 from .study_config import RunKey
@@ -69,7 +71,9 @@ def _describe(values: list[float], name: str) -> dict:
     }
 
 
-def _curves(runs: list[RunRecord], group: dict) -> Iterator[tuple[dict, dict]]:
+def _curves(
+    runs: list[RunRecord], group: dict
+) -> Iterator[tuple[dict, dict, dict]]:
     budgets = [point.annotations for point in runs[0].checkpoints]
     probabilities = discovery_curve((r.discovery for r in runs), budgets)
     for points in zip(*(run.checkpoints for run in runs), strict=True):
@@ -80,10 +84,16 @@ def _curves(runs: list[RunRecord], group: dict) -> Iterator[tuple[dict, dict]]:
             values = [getattr(point, name) for point in points]
             learning[f"{name}_mean"] = np.mean(values)
             learning[f"{name}_sd"] = np.std(values, ddof=1)
-        yield learning, {
+        counts = [point.acquired_missing_count for point in points]
+        discovery = {
             **common,
-            "discovered_count": sum(p.acquired_missing_count > 0 for p in points),
+            "discovered_count": sum(count > 0 for count in counts),
             "discovery_probability": probabilities[budget],
+        }
+        yield learning, discovery, {
+            **common,
+            "acquired_missing_count_mean": np.mean(counts),
+            "acquired_missing_count_sd": np.std(counts, ddof=1),
         }
 
 
@@ -124,6 +134,23 @@ def _matrices(runs: list[RunRecord], seed_count: int) -> dict[str, NDArray]:
             "miss": [r.discovery.right_censored for r in runs],
         }.items()
     }
+
+
+def _leave_one_class_out(
+    treatment: dict[str, NDArray],
+    control: dict[str, NDArray],
+    classes: tuple[int, ...],
+) -> Iterator[dict]:
+    for metric in PRIMARY:
+        for omitted in classes:
+            keep = np.asarray(classes) != omitted
+            yield {
+                "omitted_class": omitted,
+                **_estimate(
+                    metric, treatment[metric][keep], control[metric][keep],
+                    treatment["miss"][keep], control["miss"][keep],
+                ),
+            }
 
 
 def _comparisons(
@@ -171,6 +198,10 @@ def analysis_tables(
         "discovery_curves": [],
         "paired_effects": [],
         "leave_one_seed_out": [],
+        "exploratory_associations": [],
+        "leave_one_class_out": [],
+        "acquisition_curves": [],
+        "runtime_decomposition": list(runtime_decomposition(study)),
     }
     design = study.design
     for missing in (None, *design.missing_classes):
@@ -200,12 +231,22 @@ def analysis_tables(
             for name in outcomes[0]:
                 summary.update(_describe([row[name] for row in outcomes], name))
             tables[table].append(summary)
-            for learning, discovery in _curves(runs, sample):
+            for learning, discovery, acquisition in _curves(runs, sample):
                 tables["learning_curves"].append(learning)
                 tables["discovery_curves"].append(discovery)
+                tables["acquisition_curves"].append(acquisition)
+            if missing is None:
+                tables["exploratory_associations"].extend(
+                    associations(strategy, runs)
+                )
             if strategy == "random":
                 continue
             treatment = _matrices(runs, len(design.seeds))
+            if missing is None:
+                tables["leave_one_class_out"].extend(
+                    {"strategy": strategy, **row}
+                    for row in _leave_one_class_out(treatment, control, classes)
+                )
             for effect, sensitivity in _comparisons(
                 treatment, control, design.seeds, draws, config
             ):
@@ -213,4 +254,9 @@ def analysis_tables(
                 tables["leave_one_seed_out"].extend(
                     {**group, **row} for row in sensitivity
                 )
+    summaries = tables["strategy_summary"]
+    tables["runtime_efficiency"] = list(
+        runtime_efficiency(summaries, tables["runtime_decomposition"])
+    )
+    tables["pareto_membership"] = list(pareto_membership(summaries))
     return tables

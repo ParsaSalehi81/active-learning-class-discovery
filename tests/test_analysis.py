@@ -25,7 +25,7 @@ from al_discovery.cache import FeatureCache, _specification
 from al_discovery.discovery import DiscoveryOutcome
 from al_discovery.features import Embeddings
 from al_discovery.preflight_environment import ROOT, Profile, load_environment_profile
-from al_discovery.records import Checkpoint, RunRecord, run_identity
+from al_discovery.records import Checkpoint, RunRecord, run_identity, validate_record
 from al_discovery.run_config import _digest
 from al_discovery.storage import IntegrityError, _filename, bind_manifest, json_bytes
 from al_discovery.study_config import RunKey, load_study_config
@@ -245,6 +245,79 @@ def test_leave_one_seed_out(tables: dict) -> None:
         assert overall["random_unsuccessful_rate"] == (0 if seed == 81 else 1 / 9)
 
 
+def test_leave_one_class_out(tables: dict) -> None:
+    rows = tables["leave_one_class_out"]
+    assert all(r["n_pairs"] == 90 for r in rows)
+    for omitted in range(10):
+        for strategy in ("margin", "entropy", "least_confidence", "k_center"):
+            match = dict(strategy=strategy, omitted_class=omitted)
+            cost = _one(rows, metric="capped_discovery_cost", **match)
+            area = _one(rows, metric="naulc", **match)
+            # Entropy changes one seed by -40 in even and +40 in odd classes.
+            expected = {
+                "entropy": (40 if omitted % 2 == 0 else -40) / 90,
+                "margin": 27.5 - 60, "least_confidence": 100 - 60, "k_center": 0,
+            }
+            assert cost["difference"] == pytest.approx(expected[strategy])
+            assert cost["random_unsuccessful_rate"] == 0.1
+            assert cost["strategy_unsuccessful_rate"] == {
+                "margin": 0, "least_confidence": 1,
+            }.get(strategy, 0.1)
+            assert area["difference"] == pytest.approx(
+                0.0975 if strategy == "entropy" else 0
+            )
+
+
+def test_timing_alignment(tables: dict) -> None:
+    for run, timing in zip(
+        tables["paired_runs"], tables["runtime_decomposition"], strict=True
+    ):
+        for field in ("study_id", "run_id", "strategy", "seed", "missing_class"):
+            assert timing[field] == run[field]
+        assert timing["bookkeeping_seconds"] == timing["wall_seconds"]
+        assert timing["wall_seconds"] == run["wall_seconds"]
+
+
+def test_acquisition_trajectories(study: PrimaryStudy) -> None:
+    # Add two later hits to a seed that already has a hit at 50.
+    key = RunKey(7, 123, "random")
+    run = study.runs[key]
+    indices = list(run.acquired_indices)
+    indices[54], indices[64] = 17, 27
+    labels = tuple(i % 10 for i in indices)
+    points = []
+    for point in run.checkpoints:
+        end = point.annotations
+        batch = slice(max(0, end - 5), end)
+        points.append(replace(
+            point, acquired_missing_count=labels[:end].count(7),
+            batch_indices=tuple(indices[batch]), batch_labels=labels[batch],
+        ))
+    changed = replace(
+        run, acquired_indices=tuple(indices), acquired_labels=labels,
+        checkpoints=tuple(points),
+    )
+    validate_record(changed)
+    modified = replace(study, runs={**study.runs, key: changed})
+    config = AnalysisConfig()
+    rows = analysis_tables(modified, config, bootstrap_indices(config))[
+        "acquisition_curves"
+    ]
+    starts = [r for r in rows if r["annotations"] == 0]
+    assert len(starts) == 55
+    assert all(r["acquired_missing_count_mean"] == r["acquired_missing_count_sd"]
+               == 0 for r in starts)
+    curve = [r for r in rows if r["strategy"] == "random" and r["missing_class"] == 7]
+    expected = [0] * 10 + [0.8, 0.9, 0.9] + [1.0] * 7 + [1.1]
+    assert [r["acquired_missing_count_mean"] for r in curve] == expected
+    assert all(r["n"] == 10 for r in curve)
+    # Final counts are one zero, eight ones and one three.
+    assert curve[-1]["acquired_missing_count_sd"] == pytest.approx((4.9 / 9) ** 0.5)
+    final = _one(rows, strategy="random", missing_class="all", annotations=100)
+    assert final["n"] == 100
+    assert final["acquired_missing_count_mean"] == 0.92
+
+
 def test_linear_percentiles_and_zero_baseline(study: PrimaryStudy) -> None:
     runs = dict(study.runs)
     for seed in SEEDS:
@@ -286,11 +359,26 @@ def test_repeatable_exports(evidence: Path, tmp_path: Path, trusted: None) -> No
     assert manifest["input"]["runs"] == 500
     assert manifest["bootstrap"]["seed_order"] == list(SEEDS)
     assert manifest["bootstrap"]["indices_sha256"] == INDEX_HASH
+    for module in ("analysis", "analysis_export", "analysis_input",
+                   "efficiency", "exploratory"):
+        path = ROOT / "src/al_discovery" / f"{module}.py"
+        assert manifest["analysis_source_sha256"][path.name] == hashlib.sha256(
+            path.read_bytes()
+        ).hexdigest()
+    assert set(manifest["exploratory_associations"]["methods"]) == {
+        "within_class", "discovered_only", "within_class_rank",
+    }
+    assert manifest["runtime"]["negative_residual_tolerance_seconds"] == 1e-9
+    assert manifest["pareto"]["other_objective_means"]["naulc"] == "maximize"
     counts = {
         "strategy_summary": 5, "class_summary": 50, "paired_runs": 500,
         "paired_effects": 88, "leave_one_seed_out": 880,
         "learning_curves": 1155, "discovery_curves": 1155,
+        "exploratory_associations": 90, "leave_one_class_out": 80,
+        "acquisition_curves": 1155, "runtime_decomposition": 500,
+        "runtime_efficiency": 5, "pareto_membership": 15,
     }
+    assert set(manifest["tables"]) == {f"{name}.csv" for name in counts}
     for name, count in counts.items():
         path = first / f"{name}.csv"
         with path.open(newline="") as stream:
@@ -304,6 +392,22 @@ def test_repeatable_exports(evidence: Path, tmp_path: Path, trusted: None) -> No
             assert rows[0]["right_censored"] == "True"
             assert rows[1]["random_run_id"] == rows[0]["run_id"]
             assert rows[1]["split_id"] == rows[0]["split_id"]
+        if name == "exploratory_associations":
+            empty = [r for r in rows if r["strategy"] == "least_confidence"
+                     and r["method"] == "discovered_only"]
+            assert len(empty) == 6
+            assert all(r["correlation"] == "" and r["n"] == r["n_classes"] == "0"
+                       for r in empty)
+            assert all(r["n"] == "100" and r["n_classes"] == "10"
+                       for r in rows if r["method"] != "discovered_only")
+        if name == "runtime_efficiency":
+            random = _one(rows, strategy="random")
+            assert random["n"] == "100"
+            for stat, expected in {
+                "mean": 4.5, "median": 4.5, "q1": 2, "q3": 7,
+                "sd": (825 / 99) ** 0.5, "total": 450,
+            }.items():
+                assert float(random[f"wall_seconds_{stat}"]) == pytest.approx(expected)
     with pytest.raises(FileExistsError):
         run_analysis(evidence, first, AnalysisConfig())
 
