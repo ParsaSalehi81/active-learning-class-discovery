@@ -1,0 +1,404 @@
+{
+  "analysis": {
+    "acquisition_curves": "cumulative acquired_missing_count at each budget",
+    "analysis_source_sha256": {
+      "analysis.py": "d7eb2156b084e7f3a6c8ff2008364824584a72f529d014ce95af2ca3e0d048e6",
+      "analysis_export.py": "abca730bf1fe4c1d58fe45e3b4f4e9e8adf190a1e3d0e27ac01e9d0f40db0fb5",
+      "analysis_input.py": "a35abd05f89b70fe6d32697c60f5a3f4be594a5607974d8ee6a81f0f818d0c12",
+      "efficiency.py": "7f52a956c47595f20cfc7ba1affbbccad58976ed64fd7651428f04c9f03c31c2",
+      "exploratory.py": "1526f71f19dd076c6937a268fb4f80f3a9a760348fbd3cb2b7b31f520da44ce1"
+    },
+    "bootstrap": {
+      "algorithm": "numpy.random.Generator(PCG64)",
+      "encoding": "little-endian int64, C order",
+      "indices_sha256": "c8e7c908310b616bdfdecd25e48759dea48e726271b08c0497615a48d4cdb69d",
+      "interval": "percentile",
+      "master_seed": 81009,
+      "quantiles": [
+        0.025,
+        0.975
+      ],
+      "seed_order": [
+        81,
+        42,
+        123,
+        2023,
+        2026,
+        17,
+        314,
+        512,
+        1024,
+        2025
+      ],
+      "shape": [
+        10000,
+        10
+      ],
+      "unit": "matched seed across all fixed classes and strategies"
+    },
+    "configuration": {
+      "bootstrap_seed": 81009,
+      "confidence_level": 0.95,
+      "quantile_method": "linear",
+      "replications": 10000,
+      "source_commit": "dfcb6ee83c23360ed0f6b5926379b4c22400ef31"
+    },
+    "configuration_sha256": "a377e64d000dca1a6020a46fc8d3d4b330e6820a9f2d04cd5a65b8fe8060f33b",
+    "contrast": "strategy minus random",
+    "design": {
+      "annotation_budget": 100,
+      "batch_size": 5,
+      "classifier": {
+        "C": 1.0,
+        "class_weight": null,
+        "fit_intercept": true,
+        "max_iter": 500,
+        "model": "logistic_regression",
+        "penalty": "l2",
+        "solver": "lbfgs",
+        "tol": 0.0001,
+        "warm_start": false
+      },
+      "initial_samples_per_class": 20,
+      "missing_classes": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "seeds": [
+        81,
+        42,
+        123,
+        2023,
+        2026,
+        17,
+        314,
+        512,
+        1024,
+        2025
+      ],
+      "strategies": [
+        "random",
+        "least_confidence",
+        "margin",
+        "entropy",
+        "k_center"
+      ],
+      "study_type": "primary"
+    },
+    "environment": {
+      "PyYAML": "6.0.3",
+      "numpy": "2.3.5",
+      "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+      "python": "3.12.16",
+      "scikit-learn": "1.8.0",
+      "scipy": "1.17.0",
+      "torch": "2.8.0+cpu",
+      "torchvision": "0.23.0+cpu"
+    },
+    "exploratory_associations": {
+      "estimator": "Pearson on pooled within-class deviations by strategy",
+      "methods": {
+        "discovered_only": "exclude censored runs before centering raw values",
+        "within_class": "all runs, center raw values",
+        "within_class_rank": "all runs, center independent average ranks per class"
+      },
+      "outcomes": [
+        "final_missing_recall",
+        "final_accuracy",
+        "naulc"
+      ],
+      "predictors": [
+        "negative_capped_discovery_cost",
+        "final_acquired_missing_count"
+      ],
+      "ranks": "scipy.stats.rankdata(method='average') within class",
+      "undefined": "blank for empty subset or zero within-class variation"
+    },
+    "input": {
+      "checkpoints": 10500,
+      "environment": {
+        "blas": "openblas 0.3.29.dev, openblas 0.3.31.188.0 (1 thread)",
+        "machine": "x86_64",
+        "numpy": "2.4.6",
+        "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+        "python": "3.13.18",
+        "scipy": "1.16.3",
+        "sklearn": "1.6.1",
+        "threadpoolctl": "3.8.0"
+      },
+      "feature_manifest_sha256": "409cc6bd28a5646254ed2f9bb470fa169cc0e26c96fea784d63b756c75653042",
+      "feature_source_commit": "c21344c767f764660385974d31673963cfad77df",
+      "manifest_sha256": "24ada639da2d224b6ef0e57a6d36311958a18a462b14a1b8b41512b1561c42c9",
+      "metadata_file_sha256": "b3b0358c5637e2690b2b2250b2055a8031d17d7e0eaae3e7eff9a9d0ec57f0f7",
+      "runs": 500,
+      "schedule_sha256": "588201ed699daae672cfea5d2acc48d30e4c6ad048731b56bc5f38b3530aec8a",
+      "sealed_filenames_sha256": "9cdd90fd45bf4aa2839ad00e503f7d24a82dc07d4ca2fad5026a4656e80d30e8",
+      "source_commit": "dfcb6ee83c23360ed0f6b5926379b4c22400ef31",
+      "study_id": "primary-v1",
+      "summary_sha256": {
+        "checkpoints.csv": "cb175d2c4c7a6dd32b6a08cdf8ecf2c5616c2c8264222d34b40564d867ba4b77",
+        "runs.csv": "2e315b59c5c992bcf43e2de9442f1365b13564e172246d8c3daab659aa4a5a20"
+      }
+    },
+    "leave_one_class_out": "omit each original class, keep all paired seeds",
+    "pareto": {
+      "dominance": "no worse on both and strictly better on at least one",
+      "other_objective_means": {
+        "capped_discovery_cost": "minimize",
+        "final_accuracy": "maximize",
+        "naulc": "maximize"
+      },
+      "precision": "unrounded",
+      "wall_seconds_mean": "minimize"
+    },
+    "primary_outcomes": [
+      "capped_discovery_cost",
+      "naulc"
+    ],
+    "relative_improvement": "direction-adjusted difference / random mean (%)",
+    "runtime": {
+      "bookkeeping_seconds": "wall minus measured times, floored at zero",
+      "components": [
+        "initialization_seconds",
+        "fit_seconds",
+        "pool_prediction_seconds",
+        "acquisition_seconds",
+        "annotation_seconds",
+        "evaluation_seconds",
+        "bookkeeping_seconds"
+      ],
+      "negative_residual_tolerance_seconds": 1e-09,
+      "quartiles": "linear",
+      "share": "component total / wall total by strategy",
+      "vs_random": "ratio and signed difference of mean wall seconds"
+    },
+    "schema_version": 1,
+    "sd_ddof": 1,
+    "tables": {
+      "acquisition_curves.csv": {
+        "rows": 1155,
+        "sha256": "7e80a0817cde73f880a6198003ee2b0174508aeca6495b8ff3a1547f2aea0c3c"
+      },
+      "class_summary.csv": {
+        "rows": 50,
+        "sha256": "875b3c76be3a7f07e1454ecf021555d1d02c63812ef6276788d59248a018f1f7"
+      },
+      "discovery_curves.csv": {
+        "rows": 1155,
+        "sha256": "63c18389eb9537b0bb2dc1f9e888529c4011380e7e94a1c1bb0b97daf66c3128"
+      },
+      "exploratory_associations.csv": {
+        "rows": 90,
+        "sha256": "ca0cb24722daf1e1615731a6d59d3e92738bab86beb28d12457699143bdcf3e2"
+      },
+      "learning_curves.csv": {
+        "rows": 1155,
+        "sha256": "c41f4d0fa621cd117d385b00109d1f80d4ea38befe0a1de3ae17af8f41291bfd"
+      },
+      "leave_one_class_out.csv": {
+        "rows": 80,
+        "sha256": "257e4ebd48e7ee4e2e2f926f1b6c3415691822f092bfdeddedd3d3fdf66edd80"
+      },
+      "leave_one_seed_out.csv": {
+        "rows": 880,
+        "sha256": "42b3f0502ca82fe4e09e10154cb8819c62789e68e209ab0ef1e01fc25ed07e28"
+      },
+      "paired_effects.csv": {
+        "rows": 88,
+        "sha256": "a5e4dfaa76a1b519bd4e8a6f41fd874363aae093874bcca04d89eebbf1549c87"
+      },
+      "paired_runs.csv": {
+        "rows": 500,
+        "sha256": "19f4d01791ee339050187509bffa1ee7ca72aaca4ba80d976ea0723dfd161250"
+      },
+      "pareto_membership.csv": {
+        "rows": 15,
+        "sha256": "c188a04726c844157e4513e6316193863861c0494f29b5e85443ec127acc39d0"
+      },
+      "runtime_decomposition.csv": {
+        "rows": 500,
+        "sha256": "e518fb7ae21ba1c9e0a010c434d7c192442f38fedc78154f17ed496290c05ef6"
+      },
+      "runtime_efficiency.csv": {
+        "rows": 5,
+        "sha256": "e51560148878c0398bc64b6b0e90bca19acd2dfd2ca8d3efeb0b5d2c971cf602"
+      },
+      "strategy_summary.csv": {
+        "rows": 5,
+        "sha256": "dd50edf7bd2a5c723cb0eb249764cea245217b86e5dd66e65434b76cdcaccece"
+      }
+    },
+    "zero_denominator": "blank"
+  },
+  "analysis_manifest_sha256": "0c030c7456ef8c9948406a296f65d53a611cae43c136b210bfaf9d62d0e2a8e1",
+  "environment": {
+    "freetype": "2.6.1",
+    "matplotlib": "3.10.8",
+    "numpy": "2.3.5",
+    "pillow": "13.0.0",
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "python": "3.12.16"
+  },
+  "output_sha256": {
+    "captions.md": "34b0a8c4b64517cabdf681481d9daba0bafa9ab9ba3932c0964b4d502fbff0b1",
+    "figures/01_discovery_probability.pdf": "a1a58b823ce123c0dccaf14e8783f22bd8c0661b8a2a0b9b4e8801b99eed00ac",
+    "figures/01_discovery_probability.png": "4be6027fbd0751b2d1ed015a731adc50dbc390d7f5f842725a29422a6cb6b51d",
+    "figures/02_paired_effects.pdf": "ccd49bca08bbb464d0b1dcebe2cdc6e0d2352c3f3c965c9330809a530fa3385c",
+    "figures/02_paired_effects.png": "0a2d6a1817eda9d847d2fa89e01e10c2ee13957b0c2d1aa9cd0f49ab0fa0e45d",
+    "figures/03_classification_learning.pdf": "d99fa0399a5a2bf785b6cf66e9783851f2c5b55368ce7ad76166f543d1b49199",
+    "figures/03_classification_learning.png": "216b518ea7b25fdd380a81752da040938b2be1f5c31f96741f09b6f4c63d0fa8",
+    "figures/04_missing_class_learning.pdf": "5e64f87de901b5a522949f029778417662437ce2024d7c25ded2ed3f9560dc30",
+    "figures/04_missing_class_learning.png": "2705f992db09753ff1c7bb4df1c2f9396990f6622e6de890fd9471432f65eeb8",
+    "figures/05_class_specific_performance.pdf": "36bb5c06fd7f214afcc1a50e69c64a3f7e294884352430f1af9383cd0b73f819",
+    "figures/05_class_specific_performance.png": "90453be25e9c56a6bfd251eb6db63811b334914f257599a07cfe16865f34845b",
+    "figures/06_exploratory_associations.pdf": "7a811b4a902c8c5d15645e7c0106c35e437ce0a2a31b589ba2bf0f5f144ca812",
+    "figures/06_exploratory_associations.png": "47e03839183c986911a7b56d589480f3bae047d86d51a9209e9cba00db2dd1a2",
+    "figures/07_robustness.pdf": "42bf42b19e16066b4f24b38c18bb51ec154e3ba087633401e1d38760e2ce6de7",
+    "figures/07_robustness.png": "253fb0ea0666b7910753c5cd2aaa83005bc56cabd9b14e52b2ea0be38ccb9c08",
+    "figures/08_computational_efficiency.pdf": "761935146a7a82bab537795dad5595525702dd1bef8908895e612a2ebe60fb9e",
+    "figures/08_computational_efficiency.png": "abf5eea591df82385a7e05ff0bb43a83bdd93f8160aa15d6d202f31776600b02",
+    "tables/T01_experimental_configuration.csv": "fbe44473e20990a4f8fe2e9fbbf74cfb3f4e5e93ac6ac3da490e3f65b17d543e",
+    "tables/T01_experimental_configuration.md": "9659e27e32eb1379f71bbf220784e3f8072025d4456d7d358ccbf3809ea7373e",
+    "tables/T02_discovery_efficiency.csv": "63be455fd65f9be15b5170f0643b5b3b3b821ae35f96dc43f8e90e48cf7c281b",
+    "tables/T02_discovery_efficiency.md": "a6a1af2272f683d0ba68cddb1da8256c29944ae416ea42b40ee0822d1927a712",
+    "tables/T03_classification_performance.csv": "112f85f94e2d766a28436dcc8be7bec910e499a79e801c0806d92b2e7ecdde7d",
+    "tables/T03_classification_performance.md": "cfb4267bb9e361909e00691102a09a2ec8a1e887bdffb56a351378f84c218c12",
+    "tables/T04_paired_primary_effects.csv": "8e3c00a8334cb9a7ead92c276e59a0ee9a3286368b951ac2e48ebf6ca86551c7",
+    "tables/T04_paired_primary_effects.md": "ce3b8c9eabb6d7ecf779cb057af59c9e7f5ec26cb05879372ffb18ee45186cfc",
+    "tables/T05_omission_sensitivity.csv": "1a696f7cfa40b7bf3a1efd95ee7528caa01080985c7d618fbcbd4f5be8eab0e8",
+    "tables/T05_omission_sensitivity.md": "26669a89d3b58b2477e4159457d9e8d10ecb39590bce8180f074246ad2bbeb4f",
+    "tables/T06_computational_efficiency.csv": "d91609a521e43d5433e6a7d8bcf59a271b9c5196f8b12f1a3552e6f8da9d569c",
+    "tables/T06_computational_efficiency.md": "0655133b78c79b21fe3925e3d1896db95437ff24dd533cc65e261cc44963b8f3"
+  },
+  "rendering": {
+    "canvas": "FigureCanvasAgg",
+    "figure_inches": {
+      "01_discovery_probability": [
+        10.8,
+        4.9
+      ],
+      "02_paired_effects": [
+        10.8,
+        4.6
+      ],
+      "03_classification_learning": [
+        10.8,
+        4.9
+      ],
+      "04_missing_class_learning": [
+        10.8,
+        4.9
+      ],
+      "05_class_specific_performance": [
+        10.8,
+        6.7
+      ],
+      "06_exploratory_associations": [
+        10.8,
+        6.4
+      ],
+      "07_robustness": [
+        10.8,
+        5.1
+      ],
+      "08_computational_efficiency": [
+        10.8,
+        5.2
+      ]
+    },
+    "formats": [
+      "png",
+      "pdf",
+      "md",
+      "csv"
+    ],
+    "pdf": "vector, embedded TrueType, no creation or modification dates",
+    "png_dpi": 300,
+    "rc": {
+      "axes.axisbelow": true,
+      "axes.edgecolor": "#BAC6D0",
+      "axes.facecolor": "white",
+      "axes.labelcolor": "#172F46",
+      "axes.labelpad": 7,
+      "axes.linewidth": 0.7,
+      "axes.spines.right": false,
+      "axes.spines.top": false,
+      "axes.titlepad": 11,
+      "axes.titlesize": 11,
+      "axes.titleweight": "bold",
+      "figure.facecolor": "white",
+      "font.family": "DejaVu Sans",
+      "font.size": 10,
+      "grid.color": "#E1E7EC",
+      "grid.linewidth": 0.7,
+      "legend.fontsize": 9.5,
+      "legend.frameon": false,
+      "pdf.fonttype": 42,
+      "pdf.use14corefonts": false,
+      "savefig.facecolor": "white",
+      "savefig.transparent": false,
+      "text.color": "#172F46",
+      "text.usetex": false,
+      "xtick.color": "#41576A",
+      "xtick.major.pad": 6,
+      "xtick.major.size": 0,
+      "ytick.color": "#41576A",
+      "ytick.major.pad": 6,
+      "ytick.major.size": 0
+    },
+    "strategy_styles": {
+      "entropy": {
+        "color": "#A43882",
+        "label": "Entropy",
+        "line": ":",
+        "marker": "D"
+      },
+      "k_center": {
+        "color": "#CA570C",
+        "label": "Greedy k-center",
+        "line": "-",
+        "marker": "v"
+      },
+      "least_confidence": {
+        "color": "#007967",
+        "label": "Least confidence",
+        "line": "-",
+        "marker": "s"
+      },
+      "margin": {
+        "color": "#3769C7",
+        "label": "Margin",
+        "line": "-.",
+        "marker": "^"
+      },
+      "random": {
+        "color": "#475569",
+        "label": "Random",
+        "line": "--",
+        "marker": "o"
+      }
+    }
+  },
+  "schema_version": 1,
+  "source_sha256": {
+    "configs/classifier.yaml": "d100246df5e3100814cd5fd0f4da4f4dbae1d439b24e3b424efd0bc110ecfda8",
+    "configs/primary.yaml": "254e751ce07bd63f33028fd7f88de5bc0e82ae47b6d67adba3e0d48137fd7eba",
+    "docs/experimental_protocol.md": "1198bc370a1f9b20ffe8336cb5fb3fd24126c540da78db0038861d466971d103",
+    "scripts/generate_figures.py": "c5a8d25c57f41879626da069b3fdc10a71b93e51c3a6330aa2a96a245c29367f",
+    "src/al_discovery/visualization/__init__.py": "ed5c61e71dbbaa33f6ea85597485ec3fc26d66d93821a7da52b37fda1b5e86b8",
+    "src/al_discovery/visualization/checks.py": "4dc15ac513215cb5a882c2ccc6a5c5a9ae4d4cb19bb64567e084d5ec1aca789c",
+    "src/al_discovery/visualization/figures.py": "e53d575ad92caa7a22558b89a2b6cae5cecc540056182d62e5271c9ed82c8e70",
+    "src/al_discovery/visualization/inputs.py": "1a82df5b626275f3e773444d1a30ba9d54b33eef83b72aa8265b8623edfed61a",
+    "src/al_discovery/visualization/publication.py": "56adfba40d2f5acee034ceff60afbc9cc50bdb7c24894fc3799a93d986716340",
+    "src/al_discovery/visualization/style.py": "f7c43b6acc51b1ff90147626d1c6c950b82f8563c8eb774a7fe18150114f89ed",
+    "src/al_discovery/visualization/tables.py": "be8f64c9988fa41e40139dafd5fa909618273975077d8fcc385636a41d24199d"
+  }
+}
