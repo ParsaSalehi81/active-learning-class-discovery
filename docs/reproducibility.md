@@ -2,7 +2,7 @@
 
 ## Development and comparative execution
 
-Follow the [development setup](../README.md#local-development) in a separate
+Follow the [development setup](running.md#local-development) in a separate
 environment. [pyproject.toml](../pyproject.toml) defines general installation
 for Python 3.10 or later, pins scikit-learn and allows broader versions of
 other dependencies. [requirements.txt](../requirements.txt) still selects

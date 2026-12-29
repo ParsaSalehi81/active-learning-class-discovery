@@ -251,7 +251,7 @@ the recorded trade-offs and establish no statistical superiority.
 
 ### Publication outputs
 
-The [publication workflow](../README.md#publication-figures-and-tables)
+The [publication workflow](running.md#publication-figures-and-tables)
 uses the validated analysis exports. Figure 1 shows completed-batch
 discovery steps. Figure 2 and T04 show the primary paired effects and
 bootstrap intervals. Figures 3–5 show the secondary trajectories and
@@ -300,7 +300,7 @@ Initially execute sequentially on CPU. Scope the BLAS limit to one thread within
 
 ## Persistent study validation
 
-The [study runner](../README.md#persistent-studies) schedules missing class, then seed, then strategy in YAML order. The five strategies share each seeded start and receive fresh mutable state and streams. Expected coverage is five runs and 105 evaluation rows for the pilot, then 500 runs and 10,500 evaluation rows for the separate primary study. A storage checkpoint is one entire completed run. An evaluation checkpoint is one fit and its test metrics within that run.
+The [study runner](running.md#persistent-studies) schedules missing class, then seed, then strategy in YAML order. The five strategies share each seeded start and receive fresh mutable state and streams. Expected coverage is five runs and 105 evaluation rows for the pilot, then 500 runs and 10,500 evaluation rows for the separate primary study. A storage checkpoint is one entire completed run. An evaluation checkpoint is one fit and its test metrics within that run.
 
 The immutable study manifest records schema version, study type and ID, UTC creation time, experiment SHA and its origin, extraction SHA as recorded by the cache, full feature metadata and its digest, effective study and classifier settings, expected count and ordered run-ID digest. Configuration, ordered schedule and manifest fingerprints use SHA-256 over sorted-key strict JSON. Run filenames include SHA-256 of the ASCII manifest fingerprint followed by the exact UTF-8 record bytes. The pilot and primary can share a run ID while having distinct membership digests.
 
@@ -341,7 +341,7 @@ At each $b=5,10,\ldots,100$ test the integer discovery count against $\mathrm{Bi
 
 Report signed empirical minus theoretical differences, absolute differences and probability Monte Carlo standard errors $\sqrt{F(b)S(b)/n}$. Compute empirical survival from survivor counts. For capped cost report the mean, sample standard deviation $s$ (denominator $n-1$), its mean's Monte Carlo standard error $s/\sqrt{n}$, the theoretical mean and their difference, alongside unsuccessful counts and rates. These descriptive measures add no acceptance criteria.
 
-A flagged test calls for investigation. Chance can produce a discrepancy even with a correct implementation. A consistent result cannot rule out small or untested defects, particularly in the sparse tail. Preserve the [complete diagnostic evidence](../README.md#random-baseline-validation) and investigate accounting, parameterization, streams and software versions. Do not select another seed, alter the design or repeat until the checks pass. Distinguish statistical review from mathematical, invariant and technical failures. Neither simulation method supplies independent comparative study runs.
+A flagged test calls for investigation. Chance can produce a discrepancy even with a correct implementation. A consistent result cannot rule out small or untested defects, particularly in the sparse tail. Preserve the [complete diagnostic evidence](running.md#random-baseline-validation) and investigate accounting, parameterization, streams and software versions. Do not select another seed, alter the design or repeat until the checks pass. Distinguish statistical review from mathematical, invariant and technical failures. Neither simulation method supplies independent comparative study runs.
 
 ## Scientific integrity audit
 

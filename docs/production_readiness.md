@@ -127,7 +127,7 @@ Exit 0 means successful inspection or passing production checks. Exit 1
 signals blocking findings or report failure. Usage errors exit 2. Require
 production mode, exit 0, retained evidence, `ready: true`, review of all
 warnings and supervisor authorization before following the [runner
-instructions](../README.md#running-and-resuming-in-colab). A missing or
+instructions](running.md#running-and-resuming-in-colab). A missing or
 unverified mandatory check blocks execution. Stop on failure, retain the
 report and any partial evidence, investigate and repeat with a fresh report
 only after resolution. Preserve previous reports even when the issue is fixed.
@@ -144,7 +144,7 @@ Investigate it separately from study recovery.
 Back up immutable inputs and complete study directories independently.
 Verify copies after remount. After interruption, preserve diagnostics and
 originals, confirm that no other writer remains and repeat preflight.
-Use [validated recovery](../README.md#storage-and-recovery) with the same
+Use [validated recovery](running.md#storage-and-recovery) with the same
 source origin, environment, manifest, study type and ID. Never edit records
 or a manifest to force resume. Preserve misses. Restore only verified
 backups, resume missing runs and audit regenerated summaries. Review kernel,
