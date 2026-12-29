@@ -1,0 +1,9 @@
+Strategy,Outcome,Full difference,95% CI lower,95% CI upper,Misses (%),Random misses (%)
+Least confidence,Cost (annotations),-1.35,-3.25,0.25,0.0,0.0
+Margin,Cost (annotations),-0.75,-2.601249999999999,1.2,0.0,0.0
+Entropy,Cost (annotations),-0.35,-3.05,1.95,1.00,0.0
+Greedy k-center,Cost (annotations),2.15,-0.65,5.8,1.00,0.0
+Least confidence,nAULC (pp),1.8973974999999996,1.5367783125,2.2411933749999986,0.0,0.0
+Margin,nAULC (pp),1.7062725000000007,1.4904296875000012,1.9148443749999997,0.0,0.0
+Entropy,nAULC (pp),1.9446299999999996,1.6577221875000017,2.2162071249999995,1.00,0.0
+Greedy k-center,nAULC (pp),-0.3795324999999994,-0.7618750624999998,0.057152812500000004,1.00,0.0

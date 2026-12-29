@@ -1,0 +1,16 @@
+strategy,wall_seconds_mean,metric,direction,metric_mean,unsuccessful_rate,nondominated
+random,2.237860304430005,naulc,maximize,0.651903425,0.0,True
+least_confidence,7.664667452150038,naulc,maximize,0.6708773999999998,0.0,True
+margin,7.766612984990019,naulc,maximize,0.6689661499999998,0.0,False
+entropy,7.766726795620025,naulc,maximize,0.671349725,0.01,True
+k_center,25.751042048029987,naulc,maximize,0.6481081000000001,0.01,False
+random,2.237860304430005,final_accuracy,maximize,0.6574870000000002,0.0,True
+least_confidence,7.664667452150038,final_accuracy,maximize,0.6908820000000001,0.0,True
+margin,7.766612984990019,final_accuracy,maximize,0.68704,0.0,False
+entropy,7.766726795620025,final_accuracy,maximize,0.6872889999999999,0.01,False
+k_center,25.751042048029987,final_accuracy,maximize,0.6407240000000001,0.01,False
+random,2.237860304430005,capped_discovery_cost,minimize,12.95,0.0,True
+least_confidence,7.664667452150038,capped_discovery_cost,minimize,11.6,0.0,True
+margin,7.766612984990019,capped_discovery_cost,minimize,12.2,0.0,False
+entropy,7.766726795620025,capped_discovery_cost,minimize,12.6,0.01,False
+k_center,25.751042048029987,capped_discovery_cost,minimize,15.1,0.01,False
