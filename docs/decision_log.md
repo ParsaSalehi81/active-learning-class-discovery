@@ -78,7 +78,7 @@ These decisions govern the expanded study. The [project brief](project_brief.md)
 | D072 | Report class-specific results and leave-one-seed-out sensitivity. | Approved | Assess heterogeneity and dependence on individual matched seeds. |
 | D073 | Produce publication-quality CSV, PNG and PDF outputs. | Approved | Phase 9B supplies reproducible tables. Figures follow separately. |
 | D074 | Implement analysis in tested reusable modules with thin scripts. | Approved | Keep computation independent of the command line and of experimental execution. |
-| D075 | Produce eight primary figures and supplementary figures. | Approved, primary implemented in 9G.3, supplementary pending | Separate the main comparisons from supporting detail. |
+| D075 | Produce eight primary figures and supplementary figures. | Eight figures published. Supplementary work deferred | Separate the main comparisons from supporting detail. |
 | D076 | Use consistent Matplotlib publication styling. | Approved, implemented in 9G.3 | Keep visual encodings comparable across figures. |
 | D077 | Export 300 DPI PNG and vector PDF figures. | Approved, implemented in 9G.3 | Support raster and scalable reproduction. |
 | D078 | Estimate pooled within-class centered correlations with discovered-only and rank-based sensitivities. | Approved, implemented in 9G.2 | Describe associations within fixed classes and examine sensitivity to censoring and ranks. |
@@ -86,18 +86,18 @@ These decisions govern the expanded study. The [project brief](project_brief.md)
 | D080 | Decompose recorded runtime and calculate descriptive Pareto frontiers. | Approved, implemented in 9G.2 | Compare computation with each outcome without claiming statistical superiority. |
 | D081 | Render six publication-ready research tables. | Approved, implemented in 9G.3 | Present selected numerical results consistently. |
 | D082 | Automate visualization with source provenance. | Approved, implemented in 9G.3 | Trace each figure to its inputs and implementation. |
-| D083 | Publish curated outputs and exclude raw evidence. | Approved, pending | Keep the publication distinct from the underlying study archive. |
-| D084 | Independently verify numerical results before publication. | Approved, pending | Check the actual results separately from synthetic implementation tests. |
+| D083 | Publish curated outputs and exclude raw evidence. | Published in PR #15 | Keep the publication distinct from the underlying study archive. |
+| D084 | Independently verify numerical results before publication. | Verified against archived records | Check the actual results separately from synthetic implementation tests. |
 
 ## Implementation of D015 and D016
 
-The [feature configuration](../configs/features.yaml) and [CLI](../README.md#frozen-feature-extraction) implement the approved representation. Extraction checks source labels by partition index and verifies unit L2 norms with absolute tolerance 1e-5 and zero relative tolerance to allow float32 rounding.
+The [feature configuration](../configs/features.yaml) and [CLI](running.md#frozen-feature-extraction) implement the approved representation. Extraction checks source labels by partition index and verifies unit L2 norms with absolute tolerance 1e-5 and zero relative tolerance to allow float32 rounding.
 
-Cache schema 1 separates the scientific specification from execution provenance so validated arrays can move between machines. Each NumPy file has a SHA-256 digest. The writer validates a complete staged cache before replacing an earlier copy. Archive builds accept an explicit source SHA because Colab may lack Git history. These are redevelopment implementation details. Pretrained extraction and cache verification completed in Colab. Pilot timing remains pending.
+Cache schema 1 separates the scientific specification from execution provenance so validated arrays can move between machines. Each NumPy file has a SHA-256 digest. The writer validates a complete staged cache before replacing an earlier copy. Archive builds accept an explicit source SHA because Colab may lack Git history. These are redevelopment implementation details. Pretrained extraction and cache verification completed in Colab. The timing pilot subsequently completed.
 
 ## Phase 6 scope and prior exposure
 
-The Phase 5 classifier diagnostic already examined the cat/81 initialization. It was separate from comparative strategy runs and does not count toward pilot coverage. Phase 6 implements paired starts, random streams, the five acquisition rules, the oracle, pool transitions and discovery accounting. Single-run metrics, execution and validated JSON records are implemented with synthetic checks. The study runner, recovery and CSV export have offline synthetic checks. Real pilot timing, primary execution and analysis remain pending.
+The Phase 5 classifier diagnostic already examined the cat/81 initialization. It was separate from comparative strategy runs and does not count toward pilot coverage. Phase 6 implements paired starts, random streams, the five acquisition rules, the oracle, pool transitions and discovery accounting. Single-run metrics, execution and validated JSON records are implemented with synthetic checks. The study runner, recovery and CSV export have offline synthetic checks. The pilot and all 500 primary runs subsequently completed.
 
 The [acquisition implementation](experimental_protocol.md#acquisition-rules) applies D027 with a seeded permutation and stable sort for uncertainty, and uniform draws among exact distance maxima for k-center. For D029, direct float64 differences in bounded blocks avoid cancellation for nearby points. Retaining a pending proposal until both state index vectors match protects the committed geometry and allows deterministic retries after annotation failure.
 
@@ -107,7 +107,7 @@ The earlier runtime-dependent plan considered 45, 150 or 250 comparative runs. D
 
 ## Phase 6D implementation of D031, D033 and D039–D042
 
-The [runner](../README.md#persistent-studies) executes the fixed schedule sequentially through the existing engine. A versioned manifest records effective settings, source identities, schedule and numerical environment. Each completed JSON record is published and checked independently. Resume verifies the entire stored subset against the manifest and trusted training rows before executing any missing runs. Derived tables require complete coverage. Progress, diagnostics and CSVs never establish completion.
+The [runner](running.md#persistent-studies) executes the fixed schedule sequentially through the existing engine. A versioned manifest records effective settings, source identities, schedule and numerical environment. Each completed JSON record is published and checked independently. Resume verifies the entire stored subset against the manifest and trusted training rows before executing any missing runs. Derived tables require complete coverage. Progress, diagnostics and CSVs never establish completion.
 
 These are persistence and validation details for the approved design. Synthetic recovery tests provide no evidence about discovery, classification performance or real pilot runtime. Colab and mounted Drive behavior still require verification.
 
@@ -125,16 +125,8 @@ The researcher and supervisor approved these decisions during Phases 7C–7E.
 The preceding phase notes describe status at their respective handoffs.
 See the [validation history](validation_summary.md) for supplied evidence,
 the [runtime specification](reproducibility.md) and the [operational gate](production_readiness.md).
-The final source freeze and real Colab preflight remain pending.
+The study used revision `dfcb6ee` after the Colab preflight passed.
 
-## Phase 9G.3 publication status
+## Results
 
-The numerical pipeline passed independent validation according to the
-phase handoff. The [publication workflow](../README.md#publication-figures-and-tables)
-was tested and visually reviewed on synthetic inputs. Independent verification
-of the production results, production visual review and public release
-remain pending. No comparative findings follow from synthetic previews.
-
-## Unresolved decisions
-
-Record actual production hardware, runtime observations and shared extraction costs where available. Document any proposed protocol change and obtain approval before changing the fixed design.
+[Results and figures](../results/README.md) cover 500 runs and 10,500 checkpoints. Independent calculations from the archive reproduced discovery costs, normalized areas, paired bootstrap intervals and sensitivity estimates. The archive lacks per-image predictions, so the original checkpoint scores could not be recalculated from individual predictions.
